@@ -663,7 +663,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="btn-hydraulic w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 hover:from-amber-500 hover:to-orange-500 text-white font-heading font-extrabold text-xs uppercase tracking-wider shadow-xl flex items-center justify-center gap-2"
+                    className="btn-minimal w-full py-3.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-heading font-bold text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2"
                   >
                     {isSubmitting ? (
                       <span>Transmitting FTK Certification to District Authority...</span>

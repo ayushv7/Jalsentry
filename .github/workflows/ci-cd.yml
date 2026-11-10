@@ -1,0 +1,59 @@
+name: JalSentry CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "master", "main" ]
+  pull_request:
+    branches: [ "master", "main" ]
+
+jobs:
+  test-and-verify:
+    name: Automated Verification & BIS 10500 Compliance Tests
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js 24 LTS
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: 'npm'
+
+    - name: Install All Dependencies
+      run: npm run install:all
+
+    - name: Typecheck & Build Client
+      run: npm run build:client
+
+    - name: Typecheck & Build Server
+      run: npm run build:server
+
+    - name: Run JalSentry Automated Verification Suite
+      run: |
+        npm start &
+        sleep 3
+        npm test
+
+  docker-build-and-deploy:
+    name: Container Build & AWS ECS / Fargate Deployment
+    needs: test-and-verify
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Docker Image
+      run: |
+        docker build -t jalsentry:latest .
+
+    - name: Mock AWS ECS Task Definition & Deploy Verification
+      run: |
+        echo "✓ JalSentry container build verified."
+        echo "✓ Ready for deployment to AWS ECS / Fargate cluster."

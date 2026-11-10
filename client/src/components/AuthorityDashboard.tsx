@@ -137,18 +137,18 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setIsRegistryOpen(true)}
-            className="btn-hydraulic px-4 py-2 bg-[#091a30] hover:bg-[#0c2444] text-cyan-300 border border-cyan-700/60 rounded-xl text-xs font-heading font-bold flex items-center gap-2 transition-all shadow-md"
+            className="btn-minimal px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-sky-400 border border-slate-800 rounded-xl text-xs font-heading font-bold flex items-center gap-2 transition-all shadow-sm"
           >
-            <QrCode className="w-4 h-4 text-cyan-400" />
+            <QrCode className="w-4 h-4 text-sky-400" />
             <span>Water Asset Registry & QR Tag</span>
           </button>
 
           <button
             onClick={handleExportCSV}
-            className="btn-hydraulic px-4 py-2 bg-[#061e1c] hover:bg-[#092a27] text-emerald-300 border border-emerald-700/60 rounded-xl text-xs font-heading font-bold flex items-center gap-2 transition-all shadow-md"
+            className="btn-minimal px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-800 rounded-xl text-xs font-heading font-bold flex items-center gap-2 transition-all shadow-sm"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
             <span>Export JJM CSV</span>
@@ -402,7 +402,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                         {!cluster.assignedWorkerId && !isClosed && (
                           <button
                             onClick={() => setAssigningCluster(cluster)}
-                            className="btn-hydraulic px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-heading font-bold transition-colors"
+                            className="btn-minimal px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-heading font-bold transition-colors"
                           >
                             Assign Tech
                           </button>
@@ -411,7 +411,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                         {isRepaired && !isClosed && (
                           <button
                             onClick={() => setReviewCluster(cluster)}
-                            className="btn-hydraulic px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-heading font-bold transition-colors animate-pulse"
+                            className="btn-minimal px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-heading font-bold transition-colors"
                           >
                             Sign-Off Closure
                           </button>
@@ -485,7 +485,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                 type="button"
                 onClick={handleAssignWorker}
                 disabled={isAssigning}
-                className="btn-hydraulic flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-heading font-bold"
+                className="btn-minimal flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-heading font-bold"
               >
                 {isAssigning ? 'Assigning...' : 'Dispatch Technician'}
               </button>
@@ -588,7 +588,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                 type="button"
                 onClick={handleApproveClosure}
                 disabled={isClosing}
-                className="btn-hydraulic flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-heading font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
+                className="btn-minimal flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-heading font-bold flex items-center justify-center gap-2 shadow-sm"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{isClosing ? 'Certifying...' : 'Approve Verified Closure'}</span>

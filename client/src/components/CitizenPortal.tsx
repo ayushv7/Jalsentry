@@ -350,7 +350,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                       setActiveTab('track');
                       handleTrackSearch(submissionSuccess.report?.id);
                     }}
-                    className="btn-hydraulic px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-teal-500 text-white rounded-xl text-xs font-heading font-bold flex items-center gap-2"
+                    className="btn-minimal px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-heading font-bold flex items-center gap-1.5"
                   >
                     <span>{language === 'hi' ? '9-चरण समाधान देखें' : 'Inspect 9-Step Journey'}</span>
                     <ChevronRight className="w-4 h-4" />
@@ -778,26 +778,26 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                 </div>
               </div>
 
-              {/* Hydraulic Submit Button */}
+              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="btn-hydraulic w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 via-teal-500 to-cyan-600 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-heading font-extrabold text-sm shadow-xl flex items-center justify-center gap-2.5 transition-all disabled:opacity-50"
+                className="btn-minimal w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-heading font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
                 {isSubmitting ? (
-                  <span>Executing PostGIS ST_DWithin Geospatial Clustering...</span>
+                  <span>Processing PostGIS ST_DWithin Clustering...</span>
                 ) : isOffline ? (
                   <>
-                    <Upload className="w-5 h-5 text-slate-950" />
+                    <Upload className="w-4 h-4 text-white" />
                     <span>Store In Offline SQLite Queue</span>
                   </>
                 ) : (
                   <>
-                    <Send className="w-5 h-5 text-slate-950" />
+                    <Send className="w-4 h-4 text-white" />
                     <span>
                       {language === 'hi'
-                        ? 'सत्यापित शिकायत दर्ज करें (ST_DWithin क्लस्टरिंग)'
-                        : 'Submit Verified Water Quality Incident'}
+                        ? 'सत्यापित शिकायत दर्ज करें'
+                        : 'Submit Verified Water Quality Report'}
                     </span>
                   </>
                 )}
@@ -834,7 +834,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
               <button
                 onClick={() => handleTrackSearch(trackQuery)}
                 disabled={isSearchingTrack}
-                className="btn-hydraulic px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-heading font-bold"
+                className="btn-minimal px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-heading font-bold"
               >
                 {isSearchingTrack ? 'Searching...' : 'Track Ticket'}
               </button>
