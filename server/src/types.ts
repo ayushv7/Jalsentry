@@ -162,3 +162,4 @@ export interface FieldWorker {
   activeTasksCount: number;
   resolvedTasksCount: number;
 }
+

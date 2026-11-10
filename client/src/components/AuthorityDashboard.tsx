@@ -11,19 +11,15 @@ import { SourceRegistryModal } from './SourceRegistryModal';
 import {
   ShieldAlert,
   Droplets,
-  AlertTriangle,
-  Clock,
   CheckCircle2,
-  Users,
-  Wrench,
-  Download,
   QrCode,
   CheckCheck,
-  MapPin,
-  ChevronRight,
-  ExternalLink,
-  Flame,
   FileSpreadsheet,
+  Activity,
+  AlertTriangle,
+  Clock,
+  FlaskConical,
+  Award,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -47,19 +43,18 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
   const [filterTab, setFilterTab] = useState<string>('all');
   const [isRegistryOpen, setIsRegistryOpen] = useState<boolean>(false);
 
-  // Assignment Modal
+  // Worker Assignment Modal
   const [assigningCluster, setAssigningCluster] = useState<IncidentCluster | null>(null);
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>(workers[0]?.id || 'FW-101');
   const [isAssigning, setIsAssigning] = useState<boolean>(false);
 
-  // Verified Closure Review Modal
+  // Closure Review Modal
   const [reviewCluster, setReviewCluster] = useState<IncidentCluster | null>(null);
   const [isClosing, setIsClosing] = useState<boolean>(false);
 
   // Selected on map
   const [selectedClusterId, setSelectedClusterId] = useState<string | undefined>(undefined);
 
-  // Filter clusters
   const filteredClusters = clusters.filter((c) => {
     if (filterTab === 'critical') return c.riskLevel === 'CRITICAL' && c.status !== 'verified_closed';
     if (filterTab === 'pending_assign') return !c.assignedWorkerId && c.status !== 'verified_closed';
@@ -89,7 +84,12 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
     try {
       await api.verifyAndCloseCluster(reviewCluster.id, 'District Water Quality Officer');
       try {
-        confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
+        confetti({
+          particleCount: 100,
+          spread: 90,
+          origin: { y: 0.5 },
+          colors: ['#10b981', '#06b6d4', '#3b82f6', '#f59e0b'],
+        });
       } catch {}
       setReviewCluster(null);
       onRefreshData();
@@ -105,116 +105,133 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      {/* Executive Command Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+      {/* Live Operations Ticker */}
+      <div className="bg-[#050e1c] border border-cyan-900/40 rounded-2xl px-4 py-2 flex items-center justify-between text-xs font-mono text-slate-400 overflow-hidden">
+        <div className="flex items-center gap-2 truncate">
+          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
+          <span className="text-cyan-400 font-bold shrink-0">OPERATIONS FEED:</span>
+          <span className="truncate">
+            Bagru Chaupal Cluster CLUST-2026-01 active (18h SLA) • 6 water assets telemetry online • PostGIS ST_DWithin 150m spatial deduplication active
+          </span>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 font-bold text-slate-300 shrink-0">
+          <Activity className="w-3.5 h-3.5 text-emerald-400" />
+          <span>JJM GRID STABLE</span>
+        </div>
+      </div>
+
+      {/* Operations Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-cyan-900/30 pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-              District Water Operations Command Center
+          <div className="flex items-center gap-3">
+            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">
+              District Water Operations Command Wall
             </h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700 font-bold">
-              Gram Panchayat Operations
+            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700 font-bold">
+              ADMIN DESK
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Real-time geospatial incident clustering, automated risk scoring, SLA enforcement, and verified resolution trail.
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            Real-time geospatial incident clustering, automated multi-factor risk scoring, and verified resolution trail.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setIsRegistryOpen(true)}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-sky-400 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+            className="btn-hydraulic px-4 py-2 bg-[#091a30] hover:bg-[#0c2444] text-cyan-300 border border-cyan-700/60 rounded-xl text-xs font-heading font-bold flex items-center gap-2 transition-all shadow-md"
           >
-            <QrCode className="w-4 h-4" />
-            <span>Source QR Registry</span>
+            <QrCode className="w-4 h-4 text-cyan-400" />
+            <span>Water Asset Registry & QR Tag</span>
           </button>
 
           <button
             onClick={handleExportCSV}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+            className="btn-hydraulic px-4 py-2 bg-[#061e1c] hover:bg-[#092a27] text-emerald-300 border border-emerald-700/60 rounded-xl text-xs font-heading font-bold flex items-center gap-2 transition-all shadow-md"
           >
-            <FileSpreadsheet className="w-4 h-4" />
+            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
             <span>Export JJM CSV</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Executive Metrics Cards */}
+      {/* Executive Metrics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* Total Sources */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-          <span className="text-[11px] text-slate-400 block font-medium">Monitored Sources</span>
+        <div className="telemetry-panel rounded-2xl p-4 shadow-md">
+          <span className="text-[10px] font-mono text-slate-400 block uppercase">Water Assets</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-extrabold text-white">{analytics?.totalSources || sources.length}</span>
-            <span className="text-[10px] text-slate-500 font-mono">Assets</span>
+            <span className="text-2xl font-display font-extrabold text-white">
+              {analytics?.totalSources || sources.length}
+            </span>
+            <span className="text-[10px] text-slate-500 font-mono">pts</span>
           </div>
-          <span className="text-[10px] text-emerald-400 font-semibold block mt-1">
+          <span className="text-[10px] text-emerald-400 font-mono block mt-1">
             {analytics?.safeSources || 0} Potable (BIS 10500)
           </span>
         </div>
 
         {/* Compliance Rate */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-          <span className="text-[11px] text-slate-400 block font-medium">Potability Index</span>
+        <div className="telemetry-panel rounded-2xl p-4 shadow-md">
+          <span className="text-[10px] font-mono text-slate-400 block uppercase">Potability Index</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-extrabold text-emerald-400">
+            <span className="text-2xl font-display font-extrabold text-emerald-400">
               {analytics?.sourceComplianceRatePct || 85}%
             </span>
           </div>
-          <span className="text-[10px] text-slate-400 block mt-1">Certified Safe Rate</span>
+          <span className="text-[10px] text-slate-400 font-mono block mt-1">Certified Safe Rate</span>
         </div>
 
         {/* Active Clusters */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-          <span className="text-[11px] text-slate-400 block font-medium">ST_DWithin Clusters</span>
+        <div className="telemetry-panel rounded-2xl p-4 shadow-md">
+          <span className="text-[10px] font-mono text-slate-400 block uppercase">ST_DWithin Clusters</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-extrabold text-amber-400">
+            <span className="text-2xl font-display font-extrabold text-amber-400">
               {analytics?.activeClusters || 2}
             </span>
-            <span className="text-[10px] text-slate-500 font-mono">Zones</span>
+            <span className="text-[10px] text-slate-500 font-mono">zones</span>
           </div>
-          <span className="text-[10px] text-slate-400 block mt-1">
-            {analytics?.totalReports || 5} Citizen Complaints
+          <span className="text-[10px] text-slate-400 font-mono block mt-1">
+            {analytics?.totalReports || 5} Citizen Reports
           </span>
         </div>
 
-        {/* Critical Outbreaks */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-          <span className="text-[11px] text-slate-400 block font-medium">Critical Risk Incidents</span>
+        {/* Critical Incidents */}
+        <div className="telemetry-panel rounded-2xl p-4 shadow-md">
+          <span className="text-[10px] font-mono text-slate-400 block uppercase">Critical Risk Outbreaks</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-extrabold text-rose-400">
+            <span className="text-2xl font-display font-extrabold text-rose-400">
               {analytics?.criticalClusters || 1}
             </span>
-            <span className="text-[10px] text-rose-500 font-mono">Risk &gt; 80</span>
+            <span className="text-[10px] text-rose-500 font-mono">Score &gt; 80</span>
           </div>
-          <span className="text-[10px] text-rose-400 font-semibold block mt-1">High Severity / Illness</span>
+          <span className="text-[10px] text-rose-400 font-mono block mt-1">Illness / Sewage Mixing</span>
         </div>
 
         {/* SLA Status */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-          <span className="text-[11px] text-slate-400 block font-medium">SLA Countdown</span>
+        <div className="telemetry-panel rounded-2xl p-4 shadow-md">
+          <span className="text-[10px] font-mono text-slate-400 block uppercase">SLA Breaches</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-extrabold text-sky-400">
+            <span className="text-2xl font-display font-extrabold text-cyan-400">
               {analytics?.slaBreachedCount || 0}
             </span>
-            <span className="text-[10px] text-slate-500 font-mono">Breached</span>
+            <span className="text-[10px] text-slate-500 font-mono">breached</span>
           </div>
-          <span className="text-[10px] text-amber-400 font-semibold block mt-1">
+          <span className="text-[10px] text-amber-400 font-mono block mt-1">
             {analytics?.slaWarningCount || 1} Approaching Target
           </span>
         </div>
 
         {/* Resolution Rate */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-          <span className="text-[11px] text-slate-400 block font-medium">Resolution Trail</span>
+        <div className="telemetry-panel rounded-2xl p-4 shadow-md">
+          <span className="text-[10px] font-mono text-slate-400 block uppercase">Resolution Rate</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-extrabold text-purple-400">
+            <span className="text-2xl font-display font-extrabold text-purple-400">
               {analytics?.resolutionRatePct || 100}%
             </span>
           </div>
-          <span className="text-[10px] text-purple-300 font-semibold block mt-1">
+          <span className="text-[10px] text-purple-300 font-mono block mt-1">
             {analytics?.resolvedClusters || 1} Certified Closed
           </span>
         </div>
@@ -225,11 +242,11 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
         {/* Interactive Map (7 cols) */}
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm text-white flex items-center gap-2">
-              <Droplets className="w-4 h-4 text-sky-400" />
+            <h3 className="font-heading font-bold text-sm text-white flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-cyan-400" />
               <span>Geospatial Incident Map (PostGIS ST_DWithin Radius)</span>
             </h3>
-            <span className="text-xs text-slate-400 font-mono">CartoDB Dark Tile Layer</span>
+            <span className="text-xs font-mono text-cyan-400">CartoDB Dark Matter</span>
           </div>
 
           <InteractiveMap
@@ -237,26 +254,26 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
             clusters={clusters}
             selectedClusterId={selectedClusterId}
             onSelectCluster={(c) => setSelectedClusterId(c.id)}
-            height="460px"
+            height="480px"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-3 telemetry-panel rounded-2xl p-3 text-xs font-mono text-slate-400">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                <span>Safe Waterpoint</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]"></span>
+                <span className="text-slate-300">Potable Safe</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                <span>Under Inspection</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_6px_#f59e0b]"></span>
+                <span className="text-slate-300">Under Inspection</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                <span>Contaminated</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_#ef4444]"></span>
+                <span className="text-slate-300">Contaminated</span>
               </span>
             </div>
-            <span className="text-[11px] font-mono text-slate-400">
-              Dashed Circle: 150m ST_DWithin Duplicate Detection Zone
+            <span className="text-[11px] text-cyan-400">
+              Dashed Circle: 150m ST_DWithin Spatial Duplicate Detection Buffer
             </span>
           </div>
         </div>
@@ -264,17 +281,17 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
         {/* Incident Management & Triage List (5 cols) */}
         <div className="lg:col-span-5 space-y-3 flex flex-col">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm text-white flex items-center gap-2">
+            <h3 className="font-heading font-bold text-sm text-white flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-400" />
               <span>Incident Clusters & Action Queue</span>
             </h3>
-            <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
               {filteredClusters.length}
             </span>
           </div>
 
           {/* Filter Sub-Tabs */}
-          <div className="flex flex-wrap gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px]">
+          <div className="flex flex-wrap gap-1 bg-[#060c18] p-1 rounded-2xl border border-cyan-950 text-[11px] font-heading font-semibold">
             {[
               { id: 'all', label: 'All' },
               { id: 'critical', label: 'Critical' },
@@ -285,8 +302,10 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setFilterTab(tab.id)}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
-                  filterTab === tab.id ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1 rounded-xl transition-all ${
+                  filterTab === tab.id
+                    ? 'bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -295,9 +314,9 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
           </div>
 
           {/* Incident Cards Scrollable Area */}
-          <div className="space-y-3 overflow-y-auto max-h-[460px] pr-1">
+          <div className="space-y-3 overflow-y-auto max-h-[480px] pr-1">
             {filteredClusters.length === 0 ? (
-              <div className="p-8 bg-slate-900 border border-slate-800 rounded-2xl text-center text-xs text-slate-400">
+              <div className="p-8 telemetry-panel rounded-2xl text-center text-xs text-slate-400">
                 No incident clusters matching this filter.
               </div>
             ) : (
@@ -309,17 +328,17 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                 return (
                   <div
                     key={cluster.id}
-                    className={`bg-slate-900 border rounded-2xl p-4 shadow-md transition-all ${
+                    className={`telemetry-panel rounded-2xl p-4 transition-all shadow-md ${
                       cluster.id === selectedClusterId
-                        ? 'border-sky-500 ring-1 ring-sky-500/30'
-                        : 'border-slate-800 hover:border-slate-700'
+                        ? 'border-cyan-400 ring-1 ring-cyan-400/40 shadow-cyan-950/50'
+                        : 'hover:border-cyan-800'
                     }`}
                   >
                     {/* Header */}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-xs font-bold text-sky-400">{cluster.id}</span>
+                        <div className="flex items-center gap-1.5 font-mono">
+                          <span className="text-xs font-bold text-cyan-400">{cluster.id}</span>
                           <span
                             className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
                               isCritical
@@ -330,13 +349,13 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                             Risk {cluster.riskScore} ({cluster.riskLevel})
                           </span>
                         </div>
-                        <h4 className="font-bold text-sm text-white mt-1 leading-snug">
+                        <h4 className="font-heading font-bold text-sm text-white mt-1 leading-snug">
                           {cluster.sourceName}
                         </h4>
                       </div>
 
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase shrink-0 ${
+                        className={`text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase shrink-0 ${
                           isClosed
                             ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                             : isRepaired
@@ -349,33 +368,33 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                     </div>
 
                     {/* Metadata & Tag */}
-                    <div className="text-xs text-slate-400 space-y-1 mb-3">
+                    <div className="text-xs text-slate-400 space-y-1 mb-3 font-mono text-[11px]">
                       <div className="flex items-center justify-between">
                         <span>Complaints Clustered:</span>
                         <strong className="text-slate-200">
-                          {cluster.reportsCount} citizen reports
+                          {cluster.reportsCount} citizen complaints
                         </strong>
                       </div>
                       <div className="flex items-center justify-between">
                         <span>Target SLA Window:</span>
-                        <span className="font-mono text-amber-400 font-semibold">
-                          {cluster.slaHours} Hours
+                        <span className="text-amber-400 font-semibold">
+                          {cluster.slaHours} Hours Maximum
                         </span>
                       </div>
                       {cluster.vulnerablePopulationTag !== 'none' && (
-                        <div className="text-rose-400 font-medium text-[11px]">
+                        <div className="text-rose-400 font-semibold pt-0.5">
                           ⚠️ Proximity: {cluster.vulnerablePopulationTag.replace('_', ' ')}
                         </div>
                       )}
                     </div>
 
                     {/* Action Bar */}
-                    <div className="pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
-                      <div className="text-[11px] text-slate-400">
+                    <div className="pt-2.5 border-t border-cyan-900/30 flex items-center justify-between gap-2">
+                      <div className="text-[11px] font-mono text-slate-400">
                         {cluster.assignedWorkerName ? (
                           <span>Worker: <strong className="text-white">{cluster.assignedWorkerName}</strong></span>
                         ) : (
-                          <span className="text-amber-400 font-semibold">Unassigned Technician</span>
+                          <span className="text-amber-400 font-bold">Unassigned Tech</span>
                         )}
                       </div>
 
@@ -383,23 +402,23 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                         {!cluster.assignedWorkerId && !isClosed && (
                           <button
                             onClick={() => setAssigningCluster(cluster)}
-                            className="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition-colors"
+                            className="btn-hydraulic px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-heading font-bold transition-colors"
                           >
-                            Assign Worker
+                            Assign Tech
                           </button>
                         )}
 
                         {isRepaired && !isClosed && (
                           <button
                             onClick={() => setReviewCluster(cluster)}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors animate-pulse"
+                            className="btn-hydraulic px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-heading font-bold transition-colors animate-pulse"
                           >
                             Sign-Off Closure
                           </button>
                         )}
 
                         {isClosed && (
-                          <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
+                          <span className="text-xs font-mono text-emerald-400 font-bold flex items-center gap-1">
                             <CheckCheck className="w-3.5 h-3.5" />
                             <span>Certified Closed</span>
                           </span>
@@ -416,16 +435,16 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
 
       {/* MODAL 1: WORKER DISPATCH */}
       {assigningCluster && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white">Dispatch Field Inspector</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="telemetry-panel rounded-3xl w-full max-w-md p-6 border border-cyan-500/40 shadow-2xl">
+            <h3 className="text-lg font-heading font-bold text-white">Dispatch Jal Sahayak</h3>
             <p className="text-xs text-slate-400 mt-1">
-              Assign work order <span className="font-mono text-sky-400">{assigningCluster.id}</span> to a certified Gram Panchayat Jal Sahayak.
+              Assign work order <span className="font-mono text-cyan-400">{assigningCluster.id}</span> to a certified field inspector.
             </p>
 
             <div className="mt-4 space-y-2">
-              <label className="block text-xs font-semibold text-slate-300">
-                Available Field Workers & Technicians:
+              <label className="block text-xs font-heading font-semibold text-slate-300">
+                Active Field Personnel:
               </label>
               <div className="space-y-2">
                 {workers.map((w) => (
@@ -433,14 +452,14 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                     key={w.id}
                     type="button"
                     onClick={() => setSelectedWorkerId(w.id)}
-                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
+                    className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
                       selectedWorkerId === w.id
-                        ? 'bg-amber-950/70 border-amber-500 ring-1 ring-amber-500/30'
-                        : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                        ? 'bg-[#0e2238] border-amber-400 ring-1 ring-amber-400'
+                        : 'bg-[#050b16] border-cyan-950 hover:border-cyan-800'
                     }`}
                   >
                     <div>
-                      <h5 className="font-bold text-xs text-white">{w.name}</h5>
+                      <h5 className="font-heading font-bold text-xs text-white">{w.name}</h5>
                       <p className="text-[11px] text-slate-400">{w.role}</p>
                       <p className="text-[10px] text-slate-500 font-mono mt-0.5">{w.panchayat}</p>
                     </div>
@@ -458,7 +477,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setAssigningCluster(null)}
-                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold"
+                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-heading font-semibold"
               >
                 Cancel
               </button>
@@ -466,7 +485,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                 type="button"
                 onClick={handleAssignWorker}
                 disabled={isAssigning}
-                className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold"
+                className="btn-hydraulic flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-heading font-bold"
               >
                 {isAssigning ? 'Assigning...' : 'Dispatch Technician'}
               </button>
@@ -475,29 +494,28 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
         </div>
       )}
 
-      {/* MODAL 2: VERIFIED RESOLUTION CLOSURE REVIEW (OFFICIAL AUTHORITY SIGN-OFF) */}
+      {/* MODAL 2: VERIFIED RESOLUTION CLOSURE REVIEW */}
       {reviewCluster && reviewCluster.resolution && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="telemetry-panel rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5 border border-emerald-500/40">
+            <div className="flex items-center justify-between border-b border-cyan-900/40 pb-3">
               <div>
-                <span className="text-xs font-mono font-bold text-emerald-400">
-                  Certified Resolution Review
+                <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">
+                  BIS 10500 Certified Resolution Review
                 </span>
-                <h3 className="text-lg font-bold text-white mt-0.5">
+                <h3 className="text-xl font-heading font-extrabold text-white mt-0.5">
                   Sign-Off Incident: {reviewCluster.id}
                 </h3>
               </div>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold">
+              <span className="text-xs font-mono px-3 py-1 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold">
                 Repaired by {reviewCluster.resolution.verifiedByWorkerName}
               </span>
             </div>
 
-            {/* Before vs After FTK Analysis */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              {/* Initial Inspection */}
-              <div className="bg-slate-950 p-4 rounded-xl border border-rose-900/60">
-                <span className="text-[11px] font-bold text-rose-400 block mb-2 uppercase tracking-wider">
+            {/* Before vs After Chemistry */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
+              <div className="bg-[#050b16] p-4 rounded-2xl border border-rose-900/60">
+                <span className="text-[10px] font-bold text-rose-400 block mb-2 uppercase tracking-wider">
                   Initial FTK Test (Contaminated)
                 </span>
                 <div className="space-y-1 text-slate-300">
@@ -505,34 +523,33 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                   <p>Turbidity: <strong>{reviewCluster.resolution.initialFTK.turbidity} NTU</strong></p>
                   <p>Chlorine: <strong>{reviewCluster.resolution.initialFTK.residualChlorine} mg/L</strong></p>
                   <p>Coliform: <strong className="text-rose-400">{reviewCluster.resolution.initialFTK.coliformH2S}</strong></p>
-                  <p className="pt-1 text-rose-400 font-semibold">
+                  <p className="pt-1 text-rose-400 font-bold">
                     Verdict: {reviewCluster.resolution.initialFTK.overallVerdict}
                   </p>
                 </div>
               </div>
 
-              {/* Post-Repair Inspection */}
-              <div className="bg-slate-950 p-4 rounded-xl border border-emerald-900/60">
-                <span className="text-[11px] font-bold text-emerald-400 block mb-2 uppercase tracking-wider">
+              <div className="bg-[#050b16] p-4 rounded-2xl border border-emerald-900/60">
+                <span className="text-[10px] font-bold text-emerald-400 block mb-2 uppercase tracking-wider">
                   Post-Repair FTK Re-Test (Potable)
                 </span>
                 <div className="space-y-1 text-slate-300">
-                  <p>pH: <strong>{reviewCluster.resolution.postRepairFTK?.ph || 7.4}</strong> (Standard: 6.5 - 8.5)</p>
-                  <p>Turbidity: <strong>{reviewCluster.resolution.postRepairFTK?.turbidity || 0.8} NTU</strong> (&lt; 5.0)</p>
-                  <p>Chlorine: <strong>{reviewCluster.resolution.postRepairFTK?.residualChlorine || 0.4} mg/L</strong> (&gt; 0.2)</p>
+                  <p>pH: <strong>{reviewCluster.resolution.postRepairFTK?.ph || 7.4}</strong> (Permissible: 6.5 - 8.5)</p>
+                  <p>Turbidity: <strong>{reviewCluster.resolution.postRepairFTK?.turbidity || 0.8} NTU</strong> (&lt; 5.0 NTU)</p>
+                  <p>Chlorine: <strong>{reviewCluster.resolution.postRepairFTK?.residualChlorine || 0.4} mg/L</strong> (&gt; 0.2 mg/L)</p>
                   <p>Coliform: <strong className="text-emerald-400">{reviewCluster.resolution.postRepairFTK?.coliformH2S || 'Negative'}</strong> (Safe)</p>
-                  <p className="pt-1 text-emerald-400 font-semibold">
+                  <p className="pt-1 text-emerald-400 font-bold">
                     Verdict: POTABLE SAFE (BIS 10500 Compliant)
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Actions & Proof Photo */}
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
+            {/* Actions & Proof */}
+            <div className="bg-[#050b16] p-4 rounded-2xl border border-cyan-950 space-y-2 text-xs">
               <div>
-                <span className="text-slate-400">Remedy Applied:</span>{' '}
-                <strong className="text-white capitalize">
+                <span className="text-slate-400 font-mono">Remedy Applied:</span>{' '}
+                <strong className="text-white capitalize font-heading">
                   {reviewCluster.resolution.remedyType.replace('_', ' ')}
                 </strong>
               </div>
@@ -540,30 +557,30 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
 
               {reviewCluster.resolution.repairProofPhotoUrl && (
                 <div className="mt-2">
-                  <span className="text-[11px] text-slate-400 block mb-1">Field Proof Photo:</span>
+                  <span className="text-[11px] text-slate-400 font-mono block mb-1">Field Proof Photo:</span>
                   <img
                     src={reviewCluster.resolution.repairProofPhotoUrl}
                     alt="Proof of Repair"
-                    className="h-32 w-full object-cover rounded-xl border border-slate-700"
+                    className="h-32 w-full object-cover rounded-xl border border-cyan-900/40"
                   />
                 </div>
               )}
             </div>
 
-            {/* Official Certification Notice */}
-            <div className="p-3 bg-indigo-950/40 border border-indigo-800 rounded-xl text-xs text-indigo-300 flex items-center gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0" />
+            {/* Certification Statement */}
+            <div className="p-3 bg-cyan-950/40 border border-cyan-800 rounded-2xl text-xs text-cyan-300 flex items-center gap-2.5">
+              <Award className="w-5 h-5 text-cyan-400 shrink-0" />
               <span>
-                Approving closure will update the water source status to <strong>Safe (Potable)</strong>, archive the incident in the immutable audit ledger, and automatically transmit resolution SMS to all {reviewCluster.reportsCount} citizen complainants.
+                Approving closure verifies water safety, restores source status to <strong>Safe</strong>, and transmits automated resolution notifications to all {reviewCluster.reportsCount} citizen complainants.
               </span>
             </div>
 
-            {/* Action Buttons */}
+            {/* Buttons */}
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={() => setReviewCluster(null)}
-                className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold"
+                className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-heading font-semibold"
               >
                 Close Without Signing
               </button>
@@ -571,7 +588,7 @@ export const AuthorityDashboard: React.FC<AuthorityDashboardProps> = ({
                 type="button"
                 onClick={handleApproveClosure}
                 disabled={isClosing}
-                className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2"
+                className="btn-hydraulic flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-heading font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{isClosing ? 'Certifying...' : 'Approve Verified Closure'}</span>

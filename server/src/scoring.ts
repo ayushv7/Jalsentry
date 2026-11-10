@@ -136,3 +136,4 @@ export function calculateIncidentRisk(params: {
 
   return { score: finalScore, level, slaHours };
 }
+

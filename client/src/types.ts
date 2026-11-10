@@ -178,3 +178,4 @@ export interface AnalyticsData {
   slaWarningCount: number;
   activeWorkersCount: number;
 }
+

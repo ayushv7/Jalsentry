@@ -146,3 +146,4 @@ The platform's digital FTK engine evaluates field readings against standard Indi
 - **SDG 3**: Good Health and Well-Being
 - **SDG 11**: Sustainable Cities and Communities
 - **Scale Model**: Adaptable from single Gram Panchayat up to all **264,211 Gram Panchayats** across India.
+
