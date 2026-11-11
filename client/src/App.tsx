@@ -172,11 +172,11 @@ export function App() {
       </main>
 
       {/* Hackathon Footer */}
-      <footer className="border-t border-cyan-950/60 bg-[#030712]/90 py-6 text-xs text-slate-500 font-mono">
+      <footer className="border-t border-[#1e2430] bg-[#0b0e14] py-6 text-xs text-slate-500 font-mono">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>
-            <p className="text-slate-200 font-heading font-bold text-sm">
-              JalSentry (जल प्रहरी) • Community Water Quality Telemetry Platform
+            <p className="text-slate-200 font-bold text-sm">
+              JalSentry (जल प्रहरी) • Community Water Quality Incident Platform
             </p>
             <p className="text-slate-500 text-[11px] mt-0.5">
               SIH 2026 • PS 54 • Team 54: <strong>Ayush</strong> | <strong>Hitesh Yadav</strong> | <strong>Abhiram</strong>
@@ -184,16 +184,16 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_#06b6d4]"></span>
+            <span className="flex items-center gap-1.5 text-sky-400 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
               PostGIS ST_DWithin
             </span>
             <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               BIS 10500 : 2012
             </span>
             <span className="flex items-center gap-1.5 text-amber-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               Offline-First SQLite Cache
             </span>
             <span className="text-slate-500">SDG 6 • SDG 3 • SDG 11</span>

@@ -41,3 +41,4 @@ services:
 volumes:
   postgis_data:
   redis_data:
+

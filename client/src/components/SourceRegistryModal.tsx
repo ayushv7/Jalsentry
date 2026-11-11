@@ -105,12 +105,12 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+      <div className="bg-[#12161f] border border-[#1e2430] rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-800">
+        <div className="flex items-center justify-between p-5 border-b border-[#1e2430]">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-sky-950 border border-sky-800 text-sky-400">
+            <div className="p-2.5 rounded-lg bg-sky-950/60 border border-sky-800/60 text-sky-400">
               <QrCode className="w-5 h-5" />
             </div>
             <div>
@@ -122,10 +122,10 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <div className="flex bg-[#0d1017] p-1 rounded-lg border border-[#1e2430]">
               <button
                 onClick={() => setActiveTab('list')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                className={`px-3 py-1 rounded text-xs font-semibold ${
                   activeTab === 'list' ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -133,7 +133,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
               </button>
               <button
                 onClick={() => setActiveTab('create')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                className={`px-3 py-1 rounded text-xs font-semibold ${
                   activeTab === 'create' ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -143,7 +143,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
 
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl"
+              className="p-2 text-slate-400 hover:text-white hover:bg-[#1e2430] rounded-lg"
             >
               <X className="w-5 h-5" />
             </button>
@@ -157,7 +157,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
             <div className="space-y-4">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
+                  <thead className="bg-[#0d1017] text-slate-400 uppercase font-mono text-[10px] border-b border-[#1e2430]">
                     <tr>
                       <th className="py-2.5 px-3">QR Source ID</th>
                       <th className="py-2.5 px-3">Asset Name & Type</th>
@@ -167,9 +167,9 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                       <th className="py-2.5 px-3 text-right">Official QR Tag</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 font-sans">
+                  <tbody className="divide-y divide-[#1e2430] font-sans">
                     {sources.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-800/40">
+                      <tr key={s.id} className="hover:bg-[#151a24]">
                         <td className="py-3 px-3 font-mono font-bold text-sky-400">{s.id}</td>
                         <td className="py-3 px-3">
                           <p className="font-semibold text-white">{s.name}</p>
@@ -183,7 +183,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                         </td>
                         <td className="py-3 px-3">
                           <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                            className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase ${
                               s.status === 'safe'
                                 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                 : s.status === 'contaminated'
@@ -205,7 +205,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                               setSelectedSourceForQR(s);
                               setActiveTab('qr_view');
                             }}
-                            className="px-2.5 py-1 bg-sky-950 border border-sky-700 hover:bg-sky-900 text-sky-300 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
+                            className="px-2.5 py-1 bg-[#0d1017] border border-[#1e2430] hover:border-sky-500 text-sky-300 rounded-md text-xs font-semibold inline-flex items-center gap-1.5"
                           >
                             <QrCode className="w-3.5 h-3.5" />
                             <span>View Placard</span>
@@ -237,7 +237,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                     required
                     value={newId}
                     onChange={(e) => setNewId(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
+                    className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -249,7 +249,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                     placeholder="e.g. Chaupal Handpump #7"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -258,7 +258,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white capitalize"
+                    className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white capitalize focus:border-sky-500 focus:outline-none"
                   >
                     <option value="handpump">Handpump</option>
                     <option value="public_tap">Public Standpost (Tap)</option>
@@ -276,7 +276,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                   <select
                     value={newVuln}
                     onChange={(e) => setNewVuln(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white capitalize"
+                    className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white capitalize focus:border-sky-500 focus:outline-none"
                   >
                     <option value="none">None (Standard Community)</option>
                     <option value="school">Primary / Secondary School</option>
@@ -292,7 +292,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                     type="text"
                     value={newPanchayat}
                     onChange={(e) => setNewPanchayat(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -303,14 +303,14 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                       type="text"
                       value={newDistrict}
                       onChange={(e) => setNewDistrict(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                      className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
                       placeholder="District"
                     />
                     <input
                       type="text"
                       value={newState}
                       onChange={(e) => setNewState(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                      className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
                       placeholder="State"
                     />
                   </div>
@@ -326,14 +326,14 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                       step="0.0001"
                       value={newLat}
                       onChange={(e) => setNewLat(parseFloat(e.target.value) || 0)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
+                      className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:border-sky-500 focus:outline-none"
                     />
                     <input
                       type="number"
                       step="0.0001"
                       value={newLng}
                       onChange={(e) => setNewLng(parseFloat(e.target.value) || 0)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
+                      className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:border-sky-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -346,7 +346,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                     type="number"
                     value={newPopulation}
                     onChange={(e) => setNewPopulation(parseInt(e.target.value) || 0)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
+                    className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -357,14 +357,14 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                   type="text"
                   value={newAddress}
                   onChange={(e) => setNewAddress(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isCreating}
-                className="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold transition-colors"
+                className="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold transition-colors uppercase tracking-wider"
               >
                 {isCreating ? 'Registering...' : 'Register Asset & Generate Printable QR Placard'}
               </button>
@@ -377,27 +377,27 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
               {/* Branded Water Department Physical Tag */}
               <div
                 id="printable-qr-card"
-                className="bg-white text-slate-900 rounded-2xl p-6 shadow-2xl border-4 border-sky-600 text-center"
+                className="bg-white text-slate-900 rounded-lg p-6 border-2 border-sky-600 text-center"
               >
                 {/* Government Header */}
                 <div className="border-b-2 border-sky-600 pb-3 mb-4">
                   <div className="flex items-center justify-center gap-2">
-                    <Droplet className="w-6 h-6 text-sky-600 fill-sky-600" />
-                    <span className="font-extrabold text-lg tracking-wider uppercase text-sky-900">
+                    <Droplet className="w-5 h-5 text-sky-600 fill-sky-600" />
+                    <span className="font-bold text-base tracking-wider uppercase text-sky-900">
                       JalSentry • JJM
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">
                     Gram Panchayat Drinking Water Quality Monitor
                   </p>
                 </div>
 
                 {/* Source Name & ID */}
-                <div className="bg-sky-50 rounded-xl p-3 mb-4 border border-sky-200">
+                <div className="bg-sky-50 rounded-lg p-3 mb-4 border border-sky-200">
                   <div className="text-[11px] font-mono font-bold text-sky-800 uppercase">
                     Asset ID: {selectedSourceForQR.id}
                   </div>
-                  <h4 className="font-extrabold text-base text-slate-900 mt-0.5 leading-tight">
+                  <h4 className="font-bold text-sm text-slate-900 mt-0.5 leading-tight">
                     {selectedSourceForQR.name}
                   </h4>
                   <p className="text-xs text-slate-600 mt-1">
@@ -407,8 +407,8 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
 
                 {/* QR Code */}
                 {qrDataUrl && (
-                  <div className="p-3 bg-white border-2 border-slate-300 rounded-xl inline-block shadow-inner mb-4">
-                    <img src={qrDataUrl} alt="Water Source QR Tag" className="w-56 h-56 mx-auto" />
+                  <div className="p-3 bg-white border border-slate-300 rounded-lg inline-block mb-4">
+                    <img src={qrDataUrl} alt="Water Source QR Tag" className="w-48 h-48 mx-auto" />
                   </div>
                 )}
 
@@ -427,7 +427,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
               <div className="flex gap-3">
                 <button
                   onClick={handlePrintPlacard}
-                  className="flex-1 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print Placard</span>
@@ -435,7 +435,7 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
                 <a
                   href={qrDataUrl}
                   download={`JalSentry_QR_${selectedSourceForQR.id}.png`}
-                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  className="px-4 py-2.5 bg-[#0d1017] border border-[#1e2430] hover:border-[#2e3748] text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download PNG</span>

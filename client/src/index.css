@@ -6,19 +6,16 @@
 
 @layer base {
   body {
-    background-color: #090d16;
+    background-color: #0b0e14;
     color: #e2e8f0;
     font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.01em;
   }
 
-  h1, h2, h3, h4, .font-heading {
-    font-family: 'Bricolage Grotesque', sans-serif;
-    letter-spacing: -0.015em;
-  }
-
-  .font-display {
-    font-family: 'Syne', sans-serif;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Bricolage Grotesque', -apple-system, sans-serif;
     letter-spacing: -0.02em;
+    font-weight: 700;
   }
 
   .font-mono {
@@ -27,55 +24,96 @@
   }
 }
 
-/* Minimalist Clean Panel */
+/* ─── Design System: Flat, Modern, Minimal ─────────────────────────────── */
+
+/* Base panel — dark surface, subtle border, 8px radius */
+.panel-flat {
+  background-color: #0d1017;
+  border: 1px solid #1e2430;
+  border-radius: 0.5rem;
+}
+
+/* Elevated panel (modals, overlays) */
+.panel-elevated {
+  background-color: #12161f;
+  border: 1px solid #1e2430;
+  border-radius: 0.5rem;
+}
+
+/* Interactive card — hover border lift */
+.panel-flat-interactive {
+  background-color: #0d1017;
+  border: 1px solid #1e2430;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.panel-flat-interactive:hover {
+  border-color: #2e3748;
+  background-color: #101520;
+}
+
+/* telemetry-panel alias → flat panel (legacy compat) */
 .telemetry-panel {
-  background: #0f1523;
-  border: 1px solid #1e2638;
+  background-color: #0d1017;
+  border: 1px solid #1e2430;
+  border-radius: 0.5rem;
 }
 
-.telemetry-panel-hover:hover {
-  border-color: #334155;
+/* Flat Button */
+.btn-flat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+.btn-flat:active {
+  transform: translateY(1px);
 }
 
-/* Clean Minimal Button */
-.btn-minimal {
-  transition: all 0.15s ease-in-out;
+/* Flat Input */
+.input-flat {
+  background-color: #0d1017;
+  border: 1px solid #1e2430;
+  border-radius: 0.5rem;
+  color: #f1f5f9;
+  transition: border-color 0.15s ease;
 }
-.btn-minimal:hover {
-  opacity: 0.95;
-  transform: translateY(-0.5px);
-}
-.btn-minimal:active {
-  transform: translateY(0.5px);
+.input-flat:focus {
+  outline: none;
+  border-color: #38bdf8;
 }
 
-/* Custom Scrollbar */
+/* Minimal Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: #0b0e14;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 9999px;
+  background: #1e2430;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #2e3748;
 }
 
-/* Leaflet Container Minimalist */
+/* Leaflet Flat Container */
 .leaflet-container {
   width: 100%;
   height: 100%;
-  border-radius: 0.875rem;
-  background: #090d16;
+  border-radius: 0.5rem;
+  background: #0b0e14;
 }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: #0f172a !important;
-  color: #f8fafc !important;
-  border: 1px solid #334155 !important;
+  background: #12161f !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #1e2430 !important;
+  border-radius: 0.5rem !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
 }
 .leaflet-popup-content {
@@ -83,21 +121,64 @@
   line-height: 1.4 !important;
 }
 
-/* Test Tube Colorimetric Minimal Indicator */
+/* Fallback: maps legacy .telemetry-panel to flat design system */
+.telemetry-panel {
+  background-color: #0d1017;
+  border: 1px solid #1e2430;
+  border-radius: 0.5rem;
+}
+
+/* btn-minimal — flat, no border, solid fill */
+.btn-minimal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+  cursor: pointer;
+}
+.btn-minimal:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-minimal:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Fade-in animation for modals */
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.animate-fade-in {
+  animation: fadeIn 0.15s ease-out forwards;
+}
+
+/* Test tube styles for FTK visualizer */
 .test-tube {
-  position: relative;
   width: 28px;
-  height: 96px;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
+  height: 72px;
+  border: 2px solid #334155;
+  border-top: none;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  position: relative;
   overflow: hidden;
+  background: #0b0e14;
 }
 .test-tube-fluid {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  transition: all 0.4s ease;
+  transition: height 0.4s ease, background-color 0.4s ease;
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
+}
+.test-tube-meniscus {
+  height: 3px;
+  opacity: 0.5;
+  border-radius: 50%;
 }

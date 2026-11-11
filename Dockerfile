@@ -34,3 +34,4 @@ EXPOSE 5000
 
 # Start JalSentry Unified Server
 CMD ["node", "dist/index.js"]
+

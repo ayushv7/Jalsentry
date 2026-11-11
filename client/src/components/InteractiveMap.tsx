@@ -131,7 +131,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       // Clean, minimal cluster indicator
       const clusterHtml = `
         <div class="relative flex items-center justify-center cursor-pointer">
-          <div class="flex items-center justify-center w-7 h-7 rounded-full font-mono font-bold text-[11px] text-white shadow-md border ${
+          <div class="flex items-center justify-center w-7 h-7 rounded-full font-mono font-bold text-[11px] text-white border ${
             isCritical ? 'bg-rose-600 border-rose-400' : 'bg-amber-600 border-amber-400'
           }">
             ${cluster.reportsCount}
@@ -188,7 +188,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       const iconHtml = `
         <div class="relative cursor-pointer transition-transform ${isSelected ? 'scale-125 z-50' : 'hover:scale-110'}">
-          <div class="w-6 h-6 rounded-full flex items-center justify-center text-white shadow-md border ${markerBg}">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-white border ${markerBg}">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
             </svg>
@@ -239,16 +239,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   }, [sources, clusters, selectedSourceId, selectedClusterId]);
 
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden border border-slate-800 shadow-md">
+    // isolation: isolate scopes Leaflet's internal z-indices so they never bleed above page modals
+    <div className="relative w-full rounded-lg overflow-hidden border border-[#1e2430]" style={{ isolation: 'isolate' }}>
       {/* Map Style Selector Overlay (Minimal & 100% Free Open-Source Tiles) */}
-      <div className="absolute top-3 right-3 z-[1000] bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-1 flex items-center gap-1 shadow-md">
-        <span className="text-[10px] font-mono text-slate-400 pl-1.5 pr-1 flex items-center gap-1">
+      <div className="absolute top-2.5 right-2.5 z-[400] bg-[#12161f]/95 border border-[#1e2430] rounded-md p-1 flex items-center gap-1">
+        <span className="text-[10px] font-mono text-slate-400 pl-1 pr-1 flex items-center gap-1">
           <Layers className="w-3 h-3 text-sky-400" />
-          <span>Map:</span>
+          <span>Tiles:</span>
         </span>
         <button
           onClick={() => handleStyleChange('osm')}
-          className={`px-2 py-0.5 rounded-lg text-[10px] font-mono transition-all ${
+          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all ${
             currentStyle === 'osm'
               ? 'bg-sky-600 text-white font-bold'
               : 'text-slate-400 hover:text-white'
@@ -258,7 +259,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </button>
         <button
           onClick={() => handleStyleChange('carto_minimal')}
-          className={`px-2 py-0.5 rounded-lg text-[10px] font-mono transition-all ${
+          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all ${
             currentStyle === 'carto_minimal'
               ? 'bg-sky-600 text-white font-bold'
               : 'text-slate-400 hover:text-white'
@@ -268,7 +269,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </button>
         <button
           onClick={() => handleStyleChange('carto_dark')}
-          className={`px-2 py-0.5 rounded-lg text-[10px] font-mono transition-all ${
+          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all ${
             currentStyle === 'carto_dark'
               ? 'bg-sky-600 text-white font-bold'
               : 'text-slate-400 hover:text-white'
@@ -278,7 +279,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </button>
       </div>
 
-      <div ref={mapContainerRef} style={{ height }} className="w-full bg-[#0b101b]" />
+      <div ref={mapContainerRef} style={{ height }} className="w-full bg-[#0b0e14]" />
     </div>
   );
 };
