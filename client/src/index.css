@@ -5,17 +5,27 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --bg-main: #F8F9FB;
+    --bg-surface: #FFFFFF;
+    --text-primary: #17191F;
+    --text-secondary: #687080;
+    --border-color: #E6E8ED;
+    --primary-accent: #3157D5;
+  }
+
   body {
-    background-color: #0b0e14;
-    color: #e2e8f0;
-    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background-color: #F8F9FB;
+    color: #17191F;
+    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: -0.01em;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Bricolage Grotesque', -apple-system, sans-serif;
+    font-family: 'Bricolage Grotesque', sans-serif;
     letter-spacing: -0.02em;
-    font-weight: 700;
+    color: #17191F;
+    font-weight: 600;
   }
 
   .font-mono {
@@ -24,149 +34,124 @@
   }
 }
 
-/* ─── Design System: Flat, Modern, Minimal ─────────────────────────────── */
+/* ─── Coherent Professional Design System ─────────────────────────────── */
 
-/* Base panel — dark surface, subtle border, 8px radius */
-.panel-flat {
-  background-color: #0d1017;
-  border: 1px solid #1e2430;
+/* Primary surface panel */
+.panel-flat, .telemetry-panel {
+  background-color: #FFFFFF;
+  border: 1px solid #E6E8ED;
   border-radius: 0.5rem;
 }
 
-/* Elevated panel (modals, overlays) */
+/* Elevated panel (modals, dropdowns) */
 .panel-elevated {
-  background-color: #12161f;
-  border: 1px solid #1e2430;
+  background-color: #FFFFFF;
+  border: 1px solid #E6E8ED;
   border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
 }
 
-/* Interactive card — hover border lift */
+/* Interactive list row or card */
 .panel-flat-interactive {
-  background-color: #0d1017;
-  border: 1px solid #1e2430;
+  background-color: #FFFFFF;
+  border: 1px solid #E6E8ED;
   border-radius: 0.5rem;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .panel-flat-interactive:hover {
-  border-color: #2e3748;
-  background-color: #101520;
+  border-color: #D1D5DB;
+  background-color: #F9FAFB;
 }
 
-/* telemetry-panel alias → flat panel (legacy compat) */
-.telemetry-panel {
-  background-color: #0d1017;
-  border: 1px solid #1e2430;
-  border-radius: 0.5rem;
-}
-
-/* Flat Button */
-.btn-flat {
+/* Buttons */
+.btn-minimal, .btn-flat {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5rem;
-  font-weight: 600;
+  border-radius: 0.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   transition: all 0.15s ease;
+  cursor: pointer;
 }
-.btn-flat:active {
+.btn-minimal:disabled, .btn-flat:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-minimal:active:not(:disabled), .btn-flat:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-/* Flat Input */
+/* Inputs */
 .input-flat {
-  background-color: #0d1017;
-  border: 1px solid #1e2430;
-  border-radius: 0.5rem;
-  color: #f1f5f9;
-  transition: border-color 0.15s ease;
+  background-color: #FFFFFF;
+  border: 1px solid #E6E8ED;
+  border-radius: 0.375rem;
+  color: #17191F;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .input-flat:focus {
   outline: none;
-  border-color: #38bdf8;
+  border-color: #3157D5;
+  box-shadow: 0 0 0 1px #3157D5;
 }
 
-/* Minimal Scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0e14;
+  background: #F1F3F7;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e2430;
+  background: #D1D5DB;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2e3748;
+  background: #9CA3AF;
 }
 
-/* Leaflet Flat Container */
+/* Leaflet Container & Popups */
 .leaflet-container {
   width: 100%;
   height: 100%;
   border-radius: 0.5rem;
-  background: #0b0e14;
+  background: #F8F9FB;
 }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: #12161f !important;
-  color: #f1f5f9 !important;
-  border: 1px solid #1e2430 !important;
+  background: #FFFFFF !important;
+  color: #17191F !important;
+  border: 1px solid #E6E8ED !important;
   border-radius: 0.5rem !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
 }
 .leaflet-popup-content {
   margin: 10px 12px !important;
   line-height: 1.4 !important;
 }
 
-/* Fallback: maps legacy .telemetry-panel to flat design system */
-.telemetry-panel {
-  background-color: #0d1017;
-  border: 1px solid #1e2430;
-  border-radius: 0.5rem;
-}
-
-/* btn-minimal — flat, no border, solid fill */
-.btn-minimal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
-  cursor: pointer;
-}
-.btn-minimal:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.btn-minimal:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-/* Fade-in animation for modals */
+/* Fade In */
 @keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.98); }
+  from { opacity: 0; transform: scale(0.99); }
   to   { opacity: 1; transform: scale(1); }
 }
 .animate-fade-in {
   animation: fadeIn 0.15s ease-out forwards;
 }
 
-/* Test tube styles for FTK visualizer */
+/* Digital FTK Colorimetric Test Tubes */
 .test-tube {
   width: 28px;
   height: 72px;
-  border: 2px solid #334155;
+  border: 2px solid #D1D5DB;
   border-top: none;
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
   position: relative;
   overflow: hidden;
-  background: #0b0e14;
+  background: #F9FAFB;
 }
 .test-tube-fluid {
   position: absolute;
@@ -179,6 +164,6 @@
 }
 .test-tube-meniscus {
   height: 3px;
-  opacity: 0.5;
+  opacity: 0.6;
   border-radius: 50%;
 }

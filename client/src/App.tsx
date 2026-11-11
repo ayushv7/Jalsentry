@@ -100,7 +100,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#040810] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-black">
+    <div className="min-h-screen bg-[#F8F9FB] text-[#17191F] flex flex-col font-sans selection:bg-[#3157D5] selection:text-white">
       {/* Header */}
       <Header
         activePersona={activePersona}
@@ -117,8 +117,8 @@ export function App() {
 
       {/* Offline Mode Banner */}
       {isOffline && (
-        <div className="bg-amber-950/80 border-b border-amber-800 text-amber-300 py-2 px-4 text-center text-xs font-mono font-medium flex items-center justify-center gap-2">
-          <WifiOff className="w-4 h-4 text-amber-400 animate-pulse" />
+        <div className="bg-[#FEF7EC] border-b border-[#F7E0B8] text-[#B7791F] py-2 px-4 text-center text-xs font-mono font-medium flex items-center justify-center gap-2">
+          <WifiOff className="w-4 h-4 text-[#B7791F]" />
           <span>
             <strong>Simulated Offline Mode Active:</strong> Reports are cached in local SQLite/IndexedDB queue and will be transmitted when connectivity resumes.
           </span>
@@ -129,8 +129,8 @@ export function App() {
       <main className="flex-1 pb-12">
         {loading ? (
           <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-            <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
-            <p className="text-xs text-slate-400 font-mono">Initializing Hydrological Telemetry Grid...</p>
+            <RefreshCw className="w-6 h-6 text-[#3157D5] animate-spin" />
+            <p className="text-xs text-[#687080] font-mono">Initializing Telemetry Grid...</p>
           </div>
         ) : (
           <>
@@ -171,32 +171,32 @@ export function App() {
         )}
       </main>
 
-      {/* Hackathon Footer */}
-      <footer className="border-t border-[#1e2430] bg-[#0b0e14] py-6 text-xs text-slate-500 font-mono">
+      {/* Professional Footer */}
+      <footer className="border-t border-[#E6E8ED] bg-white py-5 text-xs text-[#687080]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>
-            <p className="text-slate-200 font-bold text-sm">
+            <p className="text-[#17191F] font-semibold text-xs">
               JalSentry (जल प्रहरी) • Community Water Quality Incident Platform
             </p>
-            <p className="text-slate-500 text-[11px] mt-0.5">
-              SIH 2026 • PS 54 • Team 54: <strong>Ayush</strong> | <strong>Hitesh Yadav</strong> | <strong>Abhiram</strong>
+            <p className="text-[#687080] text-[11px] mt-0.5">
+              Smart India Hackathon 2026 • PS 54 • Team 54: Ayush · Hitesh Yadav · Abhiram
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5 text-sky-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#687080]">
+            <span className="flex items-center gap-1.5 font-medium text-[#17191F]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3157D5]"></span>
               PostGIS ST_DWithin
             </span>
-            <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span className="flex items-center gap-1.5 font-medium text-[#16845B]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#16845B]"></span>
               BIS 10500 : 2012
             </span>
-            <span className="flex items-center gap-1.5 text-amber-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              Offline-First SQLite Cache
+            <span className="flex items-center gap-1.5 font-medium text-[#B7791F]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B7791F]"></span>
+              Offline Cache
             </span>
-            <span className="text-slate-500">SDG 6 • SDG 3 • SDG 11</span>
+            <span className="text-[#9AA0AC]">SDG 6 • SDG 3</span>
           </div>
         </div>
       </footer>

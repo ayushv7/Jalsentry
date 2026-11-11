@@ -48,7 +48,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const layersGroupRef = useRef<L.LayerGroup | null>(null);
-  const [currentStyle, setCurrentStyle] = useState<'osm' | 'carto_minimal' | 'carto_dark'>('osm');
+  const [currentStyle, setCurrentStyle] = useState<'osm' | 'carto_minimal' | 'carto_dark'>('carto_minimal');
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -61,8 +61,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         zoomControl: true,
       });
 
-      // Default Open Source OpenStreetMap (Zero API key required)
-      const provider = TILE_PROVIDERS.osm;
+      // Default Open Source Minimal Light Tile (Zero API key required)
+      const provider = TILE_PROVIDERS.carto_minimal;
       tileLayerRef.current = L.tileLayer(provider.url, {
         attribution: provider.attribution,
         maxZoom: provider.maxZoom,
@@ -109,7 +109,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       bounds.extend([lat, lng]);
 
       const isCritical = cluster.riskLevel === 'CRITICAL';
-      const circleColor = isCritical ? '#e11d48' : '#d97706';
+      const circleColor = isCritical ? '#C53B42' : '#B7791F';
 
       // Minimalist ST_DWithin buffer zone
       const circle = L.circle([lat, lng], {
@@ -123,7 +123,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       circle.bindTooltip(`ST_DWithin Cluster: ${cluster.id} (${cluster.reportsCount} reports)`, {
         sticky: true,
-        className: 'bg-slate-900 text-slate-100 text-[11px] font-mono px-2 py-1 rounded-md border border-slate-700 shadow-sm',
+        className: 'bg-white text-[#17191F] text-[11px] font-mono px-2 py-1 rounded-md border border-[#E6E8ED] shadow-sm',
       });
 
       circle.addTo(group);
@@ -131,8 +131,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       // Clean, minimal cluster indicator
       const clusterHtml = `
         <div class="relative flex items-center justify-center cursor-pointer">
-          <div class="flex items-center justify-center w-7 h-7 rounded-full font-mono font-bold text-[11px] text-white border ${
-            isCritical ? 'bg-rose-600 border-rose-400' : 'bg-amber-600 border-amber-400'
+          <div class="flex items-center justify-center w-7 h-7 rounded-full font-mono font-bold text-[11px] text-white shadow-sm border-2 border-white ${
+            isCritical ? 'bg-[#C53B42]' : 'bg-[#B7791F]'
           }">
             ${cluster.reportsCount}
           </div>
@@ -152,17 +152,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       });
 
       clusterMarker.bindPopup(`
-        <div class="p-1 font-sans">
+        <div class="p-1 font-sans text-[#17191F]">
           <div class="flex items-center justify-between gap-2 mb-1.5 font-mono">
-            <span class="text-xs font-bold text-sky-400">${cluster.id}</span>
-            <span class="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded ${
-              isCritical ? 'bg-rose-950 text-rose-300' : 'bg-amber-950 text-amber-300'
+            <span class="text-xs font-bold text-[#3157D5]">${cluster.id}</span>
+            <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border ${
+              isCritical ? 'bg-[#FDE8E9] text-[#C53B42] border-[#F5C2C4]' : 'bg-[#FEF7EC] text-[#B7791F] border-[#F7E0B8]'
             }">${cluster.riskLevel} (${cluster.riskScore})</span>
           </div>
-          <p class="font-semibold text-xs text-slate-100">${cluster.sourceName}</p>
-          <div class="mt-2 text-[11px] text-slate-400 border-t border-slate-800 pt-1 space-y-0.5">
-            <div>Reports: <strong class="text-slate-200">${cluster.reportsCount} clustered</strong></div>
-            <div>Target SLA: <strong class="text-slate-200">${cluster.slaHours}h response</strong></div>
+          <p class="font-semibold text-xs text-[#17191F]">${cluster.sourceName}</p>
+          <div class="mt-2 text-[11px] text-[#687080] border-t border-[#E6E8ED] pt-1.5 space-y-0.5">
+            <div>Reports: <strong class="text-[#17191F]">${cluster.reportsCount} clustered</strong></div>
+            <div>Target SLA: <strong class="text-[#17191F]">${cluster.slaHours}h response</strong></div>
           </div>
         </div>
       `);
@@ -179,18 +179,18 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       const isSelected = selectedSourceId === source.id;
 
       // Status color
-      let markerBg = 'bg-emerald-600 border-emerald-400';
+      let markerBg = 'bg-[#16845B] border-white';
       if (source.status === 'contaminated') {
-        markerBg = 'bg-rose-600 border-rose-400';
+        markerBg = 'bg-[#C53B42] border-white';
       } else if (source.status === 'under_inspection') {
-        markerBg = 'bg-amber-500 border-amber-300';
+        markerBg = 'bg-[#B7791F] border-white';
       }
 
       const iconHtml = `
         <div class="relative cursor-pointer transition-transform ${isSelected ? 'scale-125 z-50' : 'hover:scale-110'}">
-          <div class="w-6 h-6 rounded-full flex items-center justify-center text-white border ${markerBg}">
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-white border-2 shadow-sm ${markerBg}">
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
             </svg>
           </div>
         </div>
@@ -210,22 +210,22 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       });
 
       marker.bindPopup(`
-        <div class="p-1 font-sans">
+        <div class="p-1 font-sans text-[#17191F]">
           <div class="flex items-center justify-between gap-2 mb-1 font-mono">
-            <span class="text-xs font-bold text-sky-400">${source.id}</span>
-            <span class="text-[9px] uppercase font-bold px-1.5 py-0.2 rounded ${
+            <span class="text-xs font-bold text-[#3157D5]">${source.id}</span>
+            <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
               source.status === 'safe'
-                ? 'bg-emerald-950 text-emerald-300'
+                ? 'bg-[#EBF7F2] text-[#16845B] border-[#C6E7D8]'
                 : source.status === 'contaminated'
-                ? 'bg-rose-950 text-rose-300'
-                : 'bg-amber-950 text-amber-300'
+                ? 'bg-[#FDE8E9] text-[#C53B42] border-[#F5C2C4]'
+                : 'bg-[#FEF7EC] text-[#B7791F] border-[#F7E0B8]'
             }">${source.status.replace('_', ' ')}</span>
           </div>
-          <h4 class="font-bold text-xs text-slate-100">${source.name}</h4>
-          <p class="text-[11px] text-slate-400 mt-0.5">${source.location.address}</p>
-          <div class="mt-2 text-[11px] text-slate-300 border-t border-slate-800 pt-1 flex justify-between">
-            <span class="capitalize text-slate-400">${source.type.replace('_', ' ')}</span>
-            <span>Pop: <strong class="text-white">${source.populationServed}</strong></span>
+          <h4 class="font-bold text-xs text-[#17191F]">${source.name}</h4>
+          <p class="text-[11px] text-[#687080] mt-0.5">${source.location.address}</p>
+          <div class="mt-2 text-[11px] text-[#687080] border-t border-[#E6E8ED] pt-1.5 flex justify-between">
+            <span class="capitalize text-[#687080]">${source.type.replace('_', ' ')}</span>
+            <span>Pop: <strong class="text-[#17191F]">${source.populationServed}</strong></span>
           </div>
         </div>
       `);
@@ -240,19 +240,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   return (
     // isolation: isolate scopes Leaflet's internal z-indices so they never bleed above page modals
-    <div className="relative w-full rounded-lg overflow-hidden border border-[#1e2430]" style={{ isolation: 'isolate' }}>
+    <div className="relative w-full rounded-lg overflow-hidden border border-[#E6E8ED] bg-[#F8F9FB]" style={{ isolation: 'isolate' }}>
       {/* Map Style Selector Overlay (Minimal & 100% Free Open-Source Tiles) */}
-      <div className="absolute top-2.5 right-2.5 z-[400] bg-[#12161f]/95 border border-[#1e2430] rounded-md p-1 flex items-center gap-1">
-        <span className="text-[10px] font-mono text-slate-400 pl-1 pr-1 flex items-center gap-1">
-          <Layers className="w-3 h-3 text-sky-400" />
+      <div className="absolute top-2.5 right-2.5 z-[400] bg-white/95 border border-[#E6E8ED] shadow-sm rounded-md p-1 flex items-center gap-1">
+        <span className="text-[10px] font-mono text-[#687080] pl-1 pr-1 flex items-center gap-1">
+          <Layers className="w-3 h-3 text-[#3157D5]" />
           <span>Tiles:</span>
         </span>
         <button
           onClick={() => handleStyleChange('osm')}
           className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all ${
             currentStyle === 'osm'
-              ? 'bg-sky-600 text-white font-bold'
-              : 'text-slate-400 hover:text-white'
+              ? 'bg-[#3157D5] text-white font-semibold'
+              : 'text-[#687080] hover:text-[#17191F]'
           }`}
         >
           OSM Open
@@ -261,8 +261,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           onClick={() => handleStyleChange('carto_minimal')}
           className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all ${
             currentStyle === 'carto_minimal'
-              ? 'bg-sky-600 text-white font-bold'
-              : 'text-slate-400 hover:text-white'
+              ? 'bg-[#3157D5] text-white font-semibold'
+              : 'text-[#687080] hover:text-[#17191F]'
           }`}
         >
           Light
@@ -271,15 +271,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           onClick={() => handleStyleChange('carto_dark')}
           className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all ${
             currentStyle === 'carto_dark'
-              ? 'bg-sky-600 text-white font-bold'
-              : 'text-slate-400 hover:text-white'
+              ? 'bg-[#3157D5] text-white font-semibold'
+              : 'text-[#687080] hover:text-[#17191F]'
           }`}
         >
           Dark
         </button>
       </div>
 
-      <div ref={mapContainerRef} style={{ height }} className="w-full bg-[#0b0e14]" />
+      <div ref={mapContainerRef} style={{ height }} className="w-full bg-[#F8F9FB]" />
     </div>
   );
 };

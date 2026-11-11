@@ -225,19 +225,19 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
       {/* Top Header & Sub-Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1e2430] pb-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E8ED] pb-4 mb-6">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-sans">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#17191F] tracking-tight font-sans">
               {language === 'hi' ? 'नागरिक जल सुरक्षा पोर्टल' : 'Citizen Water Quality Portal'}
             </h2>
             {isOffline && (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-600/50">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#FEF7EC] text-[#B7791F] border border-[#F7E0B8]">
                 OFFLINE
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[#687080] mt-0.5">
             {language === 'hi'
               ? 'ग्राम पंचायत के पानी में खराबी, गंध या बीमारी की त्वरित रिपोर्ट दर्ज करें व समाधान ट्रैक करें।'
               : 'Direct citizen-to-authority reporting with GPS, QR tagging, and photographic evidence.'}
@@ -245,7 +245,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex bg-[#12161f] p-1 rounded-lg border border-[#1e2430]">
+        <div className="flex bg-[#F1F3F7] p-1 rounded-lg border border-[#E6E8ED]">
           <button
             onClick={() => {
               setActiveTab('report');
@@ -253,8 +253,8 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
             }}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               activeTab === 'report'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                : 'text-[#687080] hover:text-[#17191F]'
             }`}
           >
             {language === 'hi' ? 'रिपोर्ट दर्ज करें' : 'Report Issue'}
@@ -266,8 +266,8 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
             }}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               activeTab === 'track'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                : 'text-[#687080] hover:text-[#17191F]'
             }`}
           >
             {language === 'hi' ? 'ट्रैकिंग (9 चरण)' : 'Track Status'}
@@ -276,8 +276,8 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
             onClick={() => setActiveTab('sources')}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               activeTab === 'sources'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                : 'text-[#687080] hover:text-[#17191F]'
             }`}
           >
             {language === 'hi' ? 'जल स्रोत' : `Water Points (${sources.length})`}
@@ -290,16 +290,16 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
         <>
           {submissionSuccess ? (
             /* Confirmation Card */
-            <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-6 sm:p-8 text-center">
-              <div className="w-12 h-12 rounded-lg bg-emerald-950 border border-emerald-600/40 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+            <div className="bg-white border border-[#E6E8ED] rounded-xl p-6 sm:p-8 text-center shadow-sm">
+              <div className="w-12 h-12 rounded-full bg-[#EBF7F2] border border-[#C6E7D8] text-[#16845B] flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-[#17191F]">
                 {submissionSuccess.isOfflineQueued
                   ? (language === 'hi' ? 'ऑफलाइन कतार में सुरक्षित' : 'Cached in Local Offline Queue')
                   : (language === 'hi' ? 'शिकायत सफलतापूर्वक दर्ज व क्लस्टर हुई!' : 'Report Ingested & Clustered')}
               </h3>
-              <p className="text-slate-300 text-xs max-w-lg mx-auto mt-2 leading-relaxed">
+              <p className="text-[#687080] text-xs max-w-lg mx-auto mt-2 leading-relaxed">
                 {submissionSuccess.isOfflineQueued
                   ? (language === 'hi'
                       ? 'आपकी रिपोर्ट ऑफलाइन डिवाइस मेमोरी (IndexedDB) में सुरक्षित हो गई है। इंटरनेट मिलते ही जिला जल बोर्ड को स्वतः प्रेषित हो जाएगी।'
@@ -308,26 +308,26 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
               </p>
 
               {!submissionSuccess.isOfflineQueued && submissionSuccess.report && (
-                <div className="mt-5 max-w-md mx-auto bg-[#0d1017] border border-[#1e2430] rounded-lg p-4 text-left font-mono text-xs space-y-2">
-                  <div className="flex justify-between border-b border-[#1e2430] pb-2">
-                    <span className="text-slate-400">TICKET REF</span>
-                    <span className="font-bold text-sky-400">{submissionSuccess.report.id}</span>
+                <div className="mt-5 max-w-md mx-auto bg-[#F8F9FB] border border-[#E6E8ED] rounded-lg p-4 text-left font-mono text-xs space-y-2">
+                  <div className="flex justify-between border-b border-[#E6E8ED] pb-2">
+                    <span className="text-[#687080]">TICKET REF</span>
+                    <span className="font-bold text-[#3157D5]">{submissionSuccess.report.id}</span>
                   </div>
-                  <div className="flex justify-between border-b border-[#1e2430] pb-2">
-                    <span className="text-slate-400">POSTGIS CLUSTER</span>
-                    <span className="font-bold text-amber-400">
+                  <div className="flex justify-between border-b border-[#E6E8ED] pb-2">
+                    <span className="text-[#687080]">POSTGIS CLUSTER</span>
+                    <span className="font-bold text-[#B7791F]">
                       {submissionSuccess.cluster?.id} ({submissionSuccess.cluster?.reportsCount} reports)
                     </span>
                   </div>
-                  <div className="flex justify-between border-b border-[#1e2430] pb-2">
-                    <span className="text-slate-400">PRIORITY RISK SCORE</span>
-                    <span className="font-bold text-rose-400">
+                  <div className="flex justify-between border-b border-[#E6E8ED] pb-2">
+                    <span className="text-[#687080]">PRIORITY RISK SCORE</span>
+                    <span className="font-bold text-[#C53B42]">
                       {submissionSuccess.cluster?.riskScore} / 100 ({submissionSuccess.cluster?.riskLevel})
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">TARGET SLA</span>
-                    <span className="text-emerald-400 font-bold">
+                    <span className="text-[#687080]">TARGET SLA</span>
+                    <span className="text-[#16845B] font-bold">
                       {submissionSuccess.cluster?.slaHours} Hours Maximum
                     </span>
                   </div>
@@ -341,7 +341,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     setDescription('');
                     setHasVoiceMemo(false);
                   }}
-                  className="px-4 py-2 bg-[#0d1017] hover:bg-[#151a24] text-white rounded-lg text-xs font-semibold transition-colors border border-[#1e2430]"
+                  className="px-4 py-2 bg-white hover:bg-[#F9FAFB] text-[#17191F] rounded-lg text-xs font-semibold transition-colors border border-[#E6E8ED]"
                 >
                   {language === 'hi' ? 'अन्य शिकायत दर्ज करें' : 'File Another Report'}
                 </button>
@@ -351,7 +351,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                       setActiveTab('track');
                       handleTrackSearch(submissionSuccess.report?.id);
                     }}
-                    className="btn-minimal px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5"
+                    className="px-4 py-2 bg-[#3157D5] hover:bg-[#2545B0] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <span>{language === 'hi' ? '9-चरण समाधान देखें' : 'Inspect 9-Step Journey'}</span>
                     <ChevronRight className="w-4 h-4" />
@@ -363,60 +363,66 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
             /* Reporting Form - Stepped Wizard (No overwhelming vertical scroll) */
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Stepper Progress Bar */}
-              <div className="flex items-center justify-between bg-[#12161f] border border-[#1e2430] rounded-lg p-2 text-xs">
+              <div className="flex items-center justify-between bg-white border border-[#E6E8ED] rounded-xl p-2 text-xs shadow-sm">
                 <button
                   type="button"
                   onClick={() => setReportStep(1)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                     reportStep === 1
-                      ? 'bg-sky-600 text-white font-semibold'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#F1F3F7] text-[#17191F] font-semibold border border-[#E6E8ED]'
+                      : 'text-[#687080] hover:text-[#17191F]'
                   }`}
                 >
-                  <span className="w-4 h-4 rounded-full bg-[#0d1017] flex items-center justify-center text-[10px] font-mono">1</span>
+                  <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-mono ${
+                    reportStep === 1 ? 'bg-[#3157D5] text-white' : 'bg-[#E6E8ED] text-[#687080]'
+                  }`}>1</span>
                   <span>{language === 'hi' ? 'जल स्रोत' : '1. Water Point'}</span>
                 </button>
 
-                <span className="text-slate-600">→</span>
+                <span className="text-[#CCD0D8]">→</span>
 
                 <button
                   type="button"
                   onClick={() => setReportStep(2)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                     reportStep === 2
-                      ? 'bg-sky-600 text-white font-semibold'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#F1F3F7] text-[#17191F] font-semibold border border-[#E6E8ED]'
+                      : 'text-[#687080] hover:text-[#17191F]'
                   }`}
                 >
-                  <span className="w-4 h-4 rounded-full bg-[#0d1017] flex items-center justify-center text-[10px] font-mono">2</span>
+                  <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-mono ${
+                    reportStep === 2 ? 'bg-[#3157D5] text-white' : 'bg-[#E6E8ED] text-[#687080]'
+                  }`}>2</span>
                   <span>{language === 'hi' ? 'समस्या का प्रकार' : '2. Anomaly Type'}</span>
                 </button>
 
-                <span className="text-slate-600">→</span>
+                <span className="text-[#CCD0D8]">→</span>
 
                 <button
                   type="button"
                   onClick={() => setReportStep(3)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                     reportStep === 3
-                      ? 'bg-sky-600 text-white font-semibold'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#F1F3F7] text-[#17191F] font-semibold border border-[#E6E8ED]'
+                      : 'text-[#687080] hover:text-[#17191F]'
                   }`}
                 >
-                  <span className="w-4 h-4 rounded-full bg-[#0d1017] flex items-center justify-center text-[10px] font-mono">3</span>
+                  <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-mono ${
+                    reportStep === 3 ? 'bg-[#3157D5] text-white' : 'bg-[#E6E8ED] text-[#687080]'
+                  }`}>3</span>
                   <span>{language === 'hi' ? 'साक्ष्य व जमा करें' : '3. Evidence & Submit'}</span>
                 </button>
               </div>
 
               {/* Step 1: Identify Water Source */}
               {reportStep === 1 && (
-                <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4 animate-fade-in">
+                <div className="bg-white border border-[#E6E8ED] rounded-xl p-5 space-y-4 shadow-sm animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-bold text-white text-sm">
+                      <h3 className="font-bold text-[#17191F] text-sm">
                         {language === 'hi' ? 'जल स्रोत की पहचान (QR एवं GPS)' : 'Identify Water Source (QR & GPS)'}
                       </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-[#687080] mt-0.5">
                         {language === 'hi'
                           ? 'नल या हैंडपंप का चयन करें, QR कोड स्कैन करें या GPS लोकेशन उपयोग करें।'
                           : 'Select an asset, scan the placard QR code, or use device GPS coordinates.'}
@@ -426,16 +432,16 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsCameraScannerOpen(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0d1017] border border-[#1e2430] text-sky-300 hover:border-sky-500 text-xs font-medium"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E6E8ED] text-[#17191F] hover:bg-[#F9FAFB] hover:border-[#CCD0D8] text-xs font-medium transition-colors"
                     >
-                      <Scan className="w-3.5 h-3.5" />
+                      <Scan className="w-3.5 h-3.5 text-[#3157D5]" />
                       <span>{language === 'hi' ? 'कैमरा स्कैनर' : 'Scan Live QR'}</span>
                     </button>
                   </div>
 
                   {/* Known Water Source Quick Selector */}
                   <div className="space-y-2">
-                    <label className="block text-xs font-semibold text-slate-300">
+                    <label className="block text-xs font-semibold text-[#17191F]">
                       {language === 'hi' ? 'त्वरित चयन (प्रमुख जल स्रोत):' : 'Select Registered Source Point:'}
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -444,20 +450,20 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           key={s.id}
                           type="button"
                           onClick={() => handleSelectSource(s)}
-                          className={`p-2.5 rounded-lg border text-left transition-all ${
+                          className={`p-3 rounded-lg border text-left transition-all ${
                             sourceId.toUpperCase() === s.id.toUpperCase()
-                              ? 'bg-[#18202e] border-sky-500 text-white'
-                              : 'bg-[#0d1017] border-[#1e2430] hover:border-[#2e3748]'
+                              ? 'bg-[#F4F6FC] border-[#3157D5] ring-1 ring-[#3157D5]'
+                              : 'bg-white border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8]'
                           }`}
                         >
                           <div className="flex items-center justify-between font-mono text-[11px]">
-                            <span className="font-bold text-sky-400">{s.id}</span>
-                            <span className="text-[9px] px-1 rounded uppercase font-bold bg-[#1e2430] text-slate-300">
+                            <span className="font-bold text-[#3157D5]">{s.id}</span>
+                            <span className="text-[9px] px-1.5 py-0.2 rounded uppercase font-semibold bg-[#F1F3F7] text-[#687080] border border-[#E6E8ED]">
                               {s.type.replace('_', ' ')}
                             </span>
                           </div>
-                          <p className="text-xs font-bold text-slate-200 truncate mt-1">{s.name}</p>
-                          <p className="text-[11px] text-slate-400 truncate">{s.location.gramPanchayat}</p>
+                          <p className="text-xs font-semibold text-[#17191F] truncate mt-1">{s.name}</p>
+                          <p className="text-[11px] text-[#687080] truncate">{s.location.gramPanchayat}</p>
                         </button>
                       ))}
                     </div>
@@ -465,7 +471,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     {/* Manual ID & GPS coordinate readouts */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                       <div>
-                        <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                        <label className="block text-[11px] font-mono text-[#687080] mb-1">
                           QR SOURCE CODE
                         </label>
                         <div className="relative">
@@ -474,14 +480,14 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                             value={sourceId}
                             onChange={(e) => setSourceId(e.target.value)}
                             placeholder="e.g. JS-RAJ-1084"
-                            className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-3 py-2 text-xs text-[#17191F] font-mono focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
                           />
-                          <QrCode className="w-4 h-4 text-sky-400 absolute right-3 top-2.5 pointer-events-none" />
+                          <QrCode className="w-4 h-4 text-[#3157D5] absolute right-3 top-2.5 pointer-events-none" />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                        <label className="block text-[11px] font-mono text-[#687080] mb-1">
                           GPS LOCATION
                         </label>
                         <div className="flex gap-2">
@@ -489,15 +495,15 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                             type="text"
                             readOnly
                             value={`${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`}
-                            className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-300 font-mono"
+                            className="w-full bg-[#F8F9FB] border border-[#E6E8ED] rounded-lg px-3 py-2 text-xs text-[#17191F] font-mono"
                           />
                           <button
                             type="button"
                             onClick={handleUseCurrentLocation}
                             title="Get real-time device GPS"
-                            className="px-2.5 py-2 bg-[#1e2430] border border-[#2e3748] text-slate-300 hover:text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1 shrink-0"
+                            className="px-2.5 py-2 bg-white border border-[#E6E8ED] text-[#17191F] hover:bg-[#F9FAFB] hover:border-[#CCD0D8] rounded-lg text-xs font-mono font-medium flex items-center gap-1 shrink-0 transition-colors"
                           >
-                            <Navigation className="w-3.5 h-3.5 text-sky-400" />
+                            <Navigation className="w-3.5 h-3.5 text-[#3157D5]" />
                             <span>GPS</span>
                           </button>
                         </div>
@@ -505,15 +511,15 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     </div>
 
                     {selectedSource && (
-                      <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 flex items-center justify-between text-xs">
+                      <div className="bg-[#F8F9FB] border border-[#E6E8ED] rounded-lg p-2.5 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-sky-400 shrink-0" />
+                          <MapPin className="w-4 h-4 text-[#3157D5] shrink-0" />
                           <div>
-                            <p className="text-slate-200 font-semibold">{selectedSource.name}</p>
-                            <p className="text-slate-400 text-[11px]">{selectedSource.location.address}</p>
+                            <p className="text-[#17191F] font-semibold">{selectedSource.name}</p>
+                            <p className="text-[#687080] text-[11px]">{selectedSource.location.address}</p>
                           </div>
                         </div>
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#1e2430] text-slate-300">
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white border border-[#E6E8ED] text-[#687080]">
                           {selectedSource.vulnerableFacility !== 'none'
                             ? `Near ${selectedSource.vulnerableFacility}`
                             : 'Public Source'}
@@ -522,11 +528,11 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     )}
                   </div>
 
-                  <div className="flex justify-end pt-2 border-t border-[#1e2430]">
+                  <div className="flex justify-end pt-2 border-t border-[#E6E8ED]">
                     <button
                       type="button"
                       onClick={() => setReportStep(2)}
-                      className="btn-minimal px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="px-4 py-2 bg-[#3157D5] hover:bg-[#2545B0] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors"
                     >
                       <span>{language === 'hi' ? 'आगे: समस्या चुनें' : 'Next: Select Issue'}</span>
                       <ChevronRight className="w-4 h-4" />
@@ -537,19 +543,19 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
               {/* Step 2: Select Water Problems */}
               {reportStep === 2 && (
-                <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4 animate-fade-in">
+                <div className="bg-white border border-[#E6E8ED] rounded-xl p-5 space-y-4 shadow-sm animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-bold text-white text-sm">
+                      <h3 className="font-bold text-[#17191F] text-sm">
                         {language === 'hi' ? 'समस्या का प्रकार चुनें' : 'Water Quality Anomaly Observed'}
                       </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-[#687080] mt-0.5">
                         {language === 'hi'
                           ? 'लागू होने वाले सभी विकल्प चुनें।'
                           : 'Select one or more categories that match the contamination.'}
                       </p>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400 uppercase bg-[#0d1017] px-2 py-0.5 rounded border border-[#1e2430]">
+                    <span className="text-[10px] font-mono text-[#687080] uppercase bg-[#F8F9FB] px-2 py-0.5 rounded border border-[#E6E8ED]">
                       Step 2 of 3
                     </span>
                   </div>
@@ -603,9 +609,9 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           className={`p-3 rounded-lg border text-left flex items-start gap-2.5 transition-all ${
                             isChecked
                               ? issue.urgent
-                                ? 'bg-rose-950/40 border-rose-500 text-rose-200'
-                                : 'bg-[#18202e] border-sky-500 text-white'
-                              : 'bg-[#0d1017] border-[#1e2430] hover:border-[#2e3748]'
+                                ? 'bg-[#FDE8E9] border-[#C53B42] text-[#C53B42] ring-1 ring-[#C53B42]'
+                                : 'bg-[#F4F6FC] border-[#3157D5] text-[#17191F] ring-1 ring-[#3157D5]'
+                              : 'bg-white border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8]'
                           }`}
                         >
                           <span className="text-lg shrink-0 mt-0.5">{issue.icon}</span>
@@ -613,26 +619,26 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                             <div className="flex items-center gap-1.5">
                               <h4
                                 className={`text-xs font-semibold ${
-                                  isChecked ? (issue.urgent ? 'text-rose-300' : 'text-sky-300') : 'text-slate-200'
+                                  isChecked ? (issue.urgent ? 'text-[#C53B42]' : 'text-[#3157D5]') : 'text-[#17191F]'
                                 }`}
                               >
                                 {issue.title}
                               </h4>
                               {issue.urgent && (
-                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-800">
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-[#FDE8E9] text-[#C53B42] border border-[#F5C2C4]">
                                   SLA 18H
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{issue.desc}</p>
+                            <p className="text-[11px] text-[#687080] mt-0.5 leading-snug">{issue.desc}</p>
                           </div>
                           <div
                             className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${
                               isChecked
                                 ? issue.urgent
-                                  ? 'bg-rose-600 border-rose-500 text-white'
-                                  : 'bg-sky-600 border-sky-500 text-white'
-                                : 'border-[#1e2430] bg-[#12161f]'
+                                  ? 'bg-[#C53B42] border-[#C53B42] text-white'
+                                  : 'bg-[#3157D5] border-[#3157D5] text-white'
+                                : 'border-[#CCD0D8] bg-white'
                             }`}
                           >
                             {isChecked && <CheckCircle className="w-3 h-3" />}
@@ -643,16 +649,16 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                   </div>
 
                   {/* Urgency Level Chips */}
-                  <div className="pt-2 border-t border-[#1e2430]">
-                    <label className="block text-xs font-semibold text-slate-300 mb-2">
+                  <div className="pt-2 border-t border-[#E6E8ED]">
+                    <label className="block text-xs font-semibold text-[#17191F] mb-2">
                       {language === 'hi' ? 'प्राथमिकता स्तर (गंभीरता):' : 'Severity & Priority Level:'}
                     </label>
                     <div className="grid grid-cols-4 gap-2">
                       {[
-                        { id: 'low', label: 'Low', color: 'text-slate-400' },
-                        { id: 'medium', label: 'Medium', color: 'text-amber-400' },
-                        { id: 'high', label: 'High', color: 'text-orange-400' },
-                        { id: 'critical', label: 'Critical', color: 'text-rose-400' },
+                        { id: 'low', label: 'Low', color: 'text-[#687080]' },
+                        { id: 'medium', label: 'Medium', color: 'text-[#B7791F]' },
+                        { id: 'high', label: 'High', color: 'text-[#C53B42]' },
+                        { id: 'critical', label: 'Critical', color: 'text-[#C53B42]' },
                       ].map((lvl) => (
                         <button
                           key={lvl.id}
@@ -660,8 +666,8 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           onClick={() => setSeverity(lvl.id as any)}
                           className={`py-1.5 rounded-lg text-xs font-mono font-semibold uppercase tracking-wider border transition-all ${
                             severity === lvl.id
-                              ? 'bg-sky-600 border-sky-500 text-white'
-                              : `bg-[#0d1017] border-[#1e2430] ${lvl.color} hover:border-[#2e3748]`
+                              ? 'bg-[#3157D5] border-[#3157D5] text-white'
+                              : `bg-white border-[#E6E8ED] ${lvl.color} hover:bg-[#F9FAFB] hover:border-[#CCD0D8]`
                           }`}
                         >
                           {lvl.label}
@@ -670,18 +676,18 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-[#1e2430]">
+                  <div className="flex items-center justify-between pt-2 border-t border-[#E6E8ED]">
                     <button
                       type="button"
                       onClick={() => setReportStep(1)}
-                      className="btn-minimal px-4 py-2 bg-[#0d1017] border border-[#1e2430] hover:border-[#2e3748] text-slate-300 text-xs font-semibold"
+                      className="px-4 py-2 bg-white border border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8] text-[#17191F] text-xs font-semibold rounded-lg transition-colors"
                     >
                       <span>← {language === 'hi' ? 'पीछे' : 'Back'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setReportStep(3)}
-                      className="btn-minimal px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="px-4 py-2 bg-[#3157D5] hover:bg-[#2545B0] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors"
                     >
                       <span>{language === 'hi' ? 'आगे: साक्ष्य जोड़ें' : 'Next: Evidence & Submit'}</span>
                       <ChevronRight className="w-4 h-4" />
@@ -692,19 +698,19 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
               {/* Step 3: Photographic Evidence & Voice Note */}
               {reportStep === 3 && (
-                <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4 animate-fade-in">
+                <div className="bg-white border border-[#E6E8ED] rounded-xl p-5 space-y-4 shadow-sm animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-bold text-white text-sm">
+                      <h3 className="font-bold text-[#17191F] text-sm">
                         {language === 'hi' ? 'फोटो साक्ष्य एवं वॉइस नोट' : 'Evidence Photo & Voice Note'}
                       </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-[#687080] mt-0.5">
                         {language === 'hi'
                           ? 'फोटो या वॉइस नोट संलग्न करें ताकि जल बोर्ड त्वरित कार्रवाई कर सके।'
                           : 'Attach photo proof or record a voice memo for automated triage.'}
                       </p>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400 uppercase bg-[#0d1017] px-2 py-0.5 rounded border border-[#1e2430]">
+                    <span className="text-[10px] font-mono text-[#687080] uppercase bg-[#F8F9FB] px-2 py-0.5 rounded border border-[#E6E8ED]">
                       Step 3 of 3
                     </span>
                   </div>
@@ -712,7 +718,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                   <div className="space-y-3.5">
                     {/* Photo Presets */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-2">
+                      <label className="block text-xs font-semibold text-[#17191F] mb-2">
                         {language === 'hi' ? 'पानी की तस्वीर चुनें या अपलोड करें:' : 'Field Photographic Evidence:'}
                       </label>
                       <div className="grid grid-cols-3 gap-2 mb-2.5">
@@ -726,8 +732,8 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                             }}
                             className={`relative rounded-lg overflow-hidden border transition-all aspect-video group ${
                               photoUrl === p.url && !customPhotoSelected
-                                ? 'border-sky-500 ring-1 ring-sky-500'
-                                : 'border-[#1e2430] hover:border-[#2e3748]'
+                                ? 'border-[#3157D5] ring-2 ring-[#3157D5]'
+                                : 'border-[#E6E8ED] hover:border-[#CCD0D8]'
                             }`}
                           >
                             <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
@@ -748,20 +754,20 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           setCustomPhotoSelected(true);
                         }}
                         placeholder="Image URL or Base64 Photo"
-                        className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono"
+                        className="w-full bg-white border border-[#E6E8ED] rounded-lg px-3 py-2 text-xs text-[#17191F] font-mono focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
                       />
                     </div>
 
                     {/* Rural Accessibility: Voice Memo */}
-                    <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="bg-[#F8F9FB] border border-[#E6E8ED] rounded-lg p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         <div
                           className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
                             isRecordingVoice
-                              ? 'bg-rose-600 text-white'
+                              ? 'bg-[#C53B42] text-white'
                               : hasVoiceMemo
-                              ? 'bg-emerald-950 border border-emerald-500 text-emerald-400'
-                              : 'bg-[#1e2430] text-sky-400'
+                              ? 'bg-[#EBF7F2] border border-[#C6E7D8] text-[#16845B]'
+                              : 'bg-white border border-[#E6E8ED] text-[#3157D5]'
                           }`}
                         >
                           {isRecordingVoice ? (
@@ -773,14 +779,14 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           )}
                         </div>
                         <div>
-                          <h4 className="text-xs font-semibold text-white">
+                          <h4 className="text-xs font-semibold text-[#17191F]">
                             {isRecordingVoice
                               ? (language === 'hi' ? 'रिकॉर्डिंग चालू है... बोलें' : 'Recording voice note... Speak')
                               : hasVoiceMemo
                               ? (language === 'hi' ? 'वॉइस नोट रिकॉर्ड हो गया (0:04s)' : 'Voice Note Attached (0:04s)')
                               : (language === 'hi' ? 'बोलकर शिकायत दर्ज करें (वॉइस नोट)' : 'Record Voice Complaint')}
                           </h4>
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-[11px] text-[#687080]">
                             {language === 'hi'
                               ? 'ग्रामीण नागरिकों हेतु सुगम वॉइस इनपुट'
                               : 'Audio complaint accessibility for rural citizens'}
@@ -793,10 +799,10 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                         onClick={handleToggleVoiceRecord}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
                           isRecordingVoice
-                            ? 'bg-rose-600 text-white'
+                            ? 'bg-[#C53B42] text-white'
                             : hasVoiceMemo
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-600'
-                            : 'bg-[#1e2430] text-slate-300 hover:text-white border border-[#2e3748]'
+                            ? 'bg-[#EBF7F2] text-[#16845B] border border-[#C6E7D8]'
+                            : 'bg-white text-[#17191F] hover:bg-[#F9FAFB] border border-[#E6E8ED]'
                         }`}
                       >
                         <Mic className="w-3.5 h-3.5" />
@@ -806,7 +812,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
                     {/* Text Observations */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-[#17191F] mb-1">
                         {language === 'hi' ? 'विवरण / टिप्पणी:' : 'Description & Remarks:'}
                       </label>
                       <textarea
@@ -818,14 +824,14 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                             ? 'समस्या के बारे में लिखें (जैसे नलों में बदबू आ रही है, बच्चे बीमार हो रहे हैं)...'
                             : 'Describe observations (e.g. leaking joint near open drain, water smells rotten)...'
                         }
-                        className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                        className="w-full bg-white border border-[#E6E8ED] rounded-lg p-2.5 text-xs text-[#17191F] placeholder-[#8C93A0] focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
                       />
                     </div>
 
                     {/* Reporter Details */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-[#1e2430]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-[#E6E8ED]">
                       <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1">
+                        <label className="block text-xs font-medium text-[#687080] mb-1">
                           {language === 'hi' ? 'आपका नाम (वैकल्पिक)' : 'Your Name (Optional)'}
                         </label>
                         <input
@@ -833,11 +839,11 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           value={reporterName}
                           onChange={(e) => setReporterName(e.target.value)}
                           placeholder="e.g. Ramesh Chandra"
-                          className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200"
+                          className="w-full bg-white border border-[#E6E8ED] rounded-lg px-3 py-2 text-xs text-[#17191F] focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1">
+                        <label className="block text-xs font-medium text-[#687080] mb-1">
                           {language === 'hi' ? 'मोबाइल नंबर (SMS सूचना हेतु)' : 'Mobile Phone (For Updates)'}
                         </label>
                         <input
@@ -845,18 +851,18 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                           value={reporterPhone}
                           onChange={(e) => setReporterPhone(e.target.value)}
                           placeholder="+91 98765 43210"
-                          className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono"
+                          className="w-full bg-white border border-[#E6E8ED] rounded-lg px-3 py-2 text-xs text-[#17191F] font-mono focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Actions & Submit Button */}
-                  <div className="flex items-center gap-2 pt-2 border-t border-[#1e2430]">
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#E6E8ED]">
                     <button
                       type="button"
                       onClick={() => setReportStep(2)}
-                      className="btn-minimal px-4 py-3 bg-[#0d1017] border border-[#1e2430] hover:border-[#2e3748] text-slate-300 text-xs font-semibold"
+                      className="px-4 py-2.5 bg-white border border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8] text-[#17191F] text-xs font-semibold rounded-lg transition-colors"
                     >
                       <span>← {language === 'hi' ? 'पीछे' : 'Back'}</span>
                     </button>
@@ -864,7 +870,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="btn-minimal flex-1 py-3 px-5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                      className="flex-1 py-2.5 px-5 rounded-lg bg-[#3157D5] hover:bg-[#2545B0] text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                     >
                       {isSubmitting ? (
                         <span>Processing PostGIS ST_DWithin Clustering...</span>
@@ -895,11 +901,11 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
       {/* TAB 2: TRACK STATUS / 9-STEP WORKFLOW */}
       {activeTab === 'track' && (
         <div className="space-y-4">
-          <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5">
-            <h3 className="font-bold text-white text-base mb-1">
+          <div className="bg-white border border-[#E6E8ED] rounded-xl p-5 shadow-sm">
+            <h3 className="font-bold text-[#17191F] text-base mb-1">
               {language === 'hi' ? 'शिकायत समाधान ट्रैकिंग' : 'Track Water Quality Complaint'}
             </h3>
-            <p className="text-xs text-slate-400 mb-3">
+            <p className="text-xs text-[#687080] mb-3">
               {language === 'hi'
                 ? 'प्रथम नागरिक रिपोर्ट से अंतिम सत्यापित समाधान (BIS 10500) तक की 9-चरणीय पारदर्शी यात्रा।'
                 : 'Follow the 9-step accountable resolution trail from initial citizen report to final certified closure.'}
@@ -912,20 +918,20 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                   value={trackQuery}
                   onChange={(e) => setTrackQuery(e.target.value)}
                   placeholder="e.g. REP-2026-101"
-                  className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg pl-3 pr-8 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-sky-500"
+                  className="w-full bg-white border border-[#E6E8ED] rounded-lg pl-3 pr-8 py-2 text-xs text-[#17191F] font-mono focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
                 />
-                <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+                <Search className="w-4 h-4 text-[#8C93A0] absolute right-3 top-2.5" />
               </div>
               <button
                 onClick={() => handleTrackSearch(trackQuery)}
                 disabled={isSearchingTrack}
-                className="btn-minimal px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold"
+                className="px-4 py-2 bg-[#3157D5] hover:bg-[#2545B0] text-white rounded-lg text-xs font-semibold transition-colors"
               >
                 {isSearchingTrack ? 'Searching...' : 'Track Ticket'}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 mt-2.5 text-xs text-slate-400 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 mt-2.5 text-xs text-[#687080] font-mono text-[11px]">
               <span>Demo Tickets:</span>
               {['REP-2026-101', 'REP-2026-201', 'REP-2026-301'].map((id) => (
                 <button
@@ -934,7 +940,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                     setTrackQuery(id);
                     handleTrackSearch(id);
                   }}
-                  className="text-sky-400 hover:text-sky-300 underline"
+                  className="text-[#3157D5] hover:underline font-semibold"
                 >
                   {id}
                 </button>
@@ -943,41 +949,41 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
           </div>
 
           {trackingError && (
-            <div className="p-3 bg-rose-950/40 border border-rose-800 rounded-lg text-xs text-rose-300">
+            <div className="p-3 bg-[#FDE8E9] border border-[#F5C2C4] rounded-lg text-xs text-[#C53B42]">
               {trackingError}
             </div>
           )}
 
           {trackedReport && (
-            <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-5 animate-fade-in">
+            <div className="bg-white border border-[#E6E8ED] rounded-xl p-5 space-y-5 shadow-sm animate-fade-in">
               {/* Header */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1e2430] pb-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6E8ED] pb-3.5">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-base text-sky-400">{trackedReport.id}</span>
+                    <span className="font-mono font-bold text-base text-[#3157D5]">{trackedReport.id}</span>
                     <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold ${
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold border ${
                         trackedReport.status === 'verified_closed'
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                          : 'bg-amber-950 text-amber-400 border border-amber-800'
+                          ? 'bg-[#EBF7F2] text-[#16845B] border-[#C6E7D8]'
+                          : 'bg-[#FEF7EC] text-[#B7791F] border-[#F7E0B8]'
                       }`}
                     >
                       {trackedReport.status.replace('_', ' ')}
                     </span>
                   </div>
-                  <h4 className="text-sm font-bold text-white mt-1">
+                  <h4 className="text-sm font-bold text-[#17191F] mt-1">
                     {trackedReport.source?.name || 'Water Source ' + trackedReport.sourceId}
                   </h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-[#687080] mt-0.5">
                     Reported on {new Date(trackedReport.reportedAt).toLocaleString()} by {trackedReport.reporterName}
                   </p>
                 </div>
 
                 {trackedReport.cluster && (
-                  <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 text-right">
-                    <div className="text-[10px] font-mono text-slate-400">PostGIS Cluster</div>
-                    <div className="font-mono font-bold text-xs text-amber-400">{trackedReport.cluster.id}</div>
-                    <div className="text-[11px] text-rose-400 font-semibold font-mono mt-0.5">
+                  <div className="bg-[#F8F9FB] border border-[#E6E8ED] rounded-lg p-2.5 text-right">
+                    <div className="text-[10px] font-mono text-[#687080]">PostGIS Cluster</div>
+                    <div className="font-mono font-bold text-xs text-[#B7791F]">{trackedReport.cluster.id}</div>
+                    <div className="text-[11px] text-[#C53B42] font-semibold font-mono mt-0.5">
                       Risk Index: {trackedReport.cluster.riskScore} / 100
                     </div>
                   </div>
@@ -986,11 +992,11 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
               {/* 9-Step Accountable Resolution Journey */}
               <div>
-                <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3.5">
+                <h4 className="text-xs font-mono uppercase tracking-wider text-[#687080] mb-3.5">
                   9-Step Accountable Resolution Journey (SIH 2026 Core Workflow)
                 </h4>
 
-                <div className="relative pl-5 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#1e2430]">
+                <div className="relative pl-5 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E6E8ED]">
                   {[
                     {
                       step: 1,
@@ -1067,10 +1073,10 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                   ].map((item) => (
                     <div key={item.step} className="relative flex items-start gap-3">
                       <div
-                        className={`absolute -left-5 top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-mono font-bold ring-2 ring-[#0d1017] ${
+                        className={`absolute -left-5 top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-mono font-bold ring-2 ring-white ${
                           item.done
-                            ? 'bg-emerald-500 text-slate-950 font-extrabold'
-                            : 'bg-[#1e2430] text-slate-500'
+                            ? 'bg-[#16845B] text-white font-bold'
+                            : 'bg-[#F1F3F7] border border-[#E6E8ED] text-[#687080]'
                         }`}
                       >
                         {item.done ? '✓' : item.step}
@@ -1078,14 +1084,14 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
                       <div className="flex-1">
                         <div className="flex items-center justify-between text-xs font-sans">
-                          <span className={`font-semibold ${item.done ? 'text-white' : 'text-slate-500'}`}>
+                          <span className={`font-semibold ${item.done ? 'text-[#17191F]' : 'text-[#8C93A0]'}`}>
                             {item.title}
                           </span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#0d1017] text-slate-400 border border-[#1e2430]">
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F8F9FB] text-[#687080] border border-[#E6E8ED]">
                             {item.badge}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">{item.desc}</p>
+                        <p className="text-[11px] text-[#687080] mt-0.5">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -1099,39 +1105,45 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
       {/* TAB 3: WATER SOURCES DIRECTORY */}
       {activeTab === 'sources' && (
         <div className="space-y-3">
-          <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div className="bg-white border border-[#E6E8ED] rounded-xl p-3 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <div className="relative flex-1">
               <input
                 type="text"
                 value={sourceSearch}
                 onChange={(e) => setSourceSearch(e.target.value)}
                 placeholder="Search by ID, name, or Gram Panchayat..."
-                className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg pl-3 pr-8 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full bg-white border border-[#E6E8ED] rounded-lg pl-3 pr-8 py-1.5 text-xs text-[#17191F] placeholder-[#8C93A0] focus:outline-none focus:border-[#3157D5] focus:ring-1 focus:ring-[#3157D5]"
               />
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2" />
+              <Search className="w-3.5 h-3.5 text-[#8C93A0] absolute right-3 top-2" />
             </div>
 
-            <div className="flex items-center gap-1 bg-[#0d1017] p-1 rounded-lg border border-[#1e2430]">
+            <div className="flex items-center gap-1 bg-[#F1F3F7] p-1 rounded-lg border border-[#E6E8ED]">
               <button
                 onClick={() => setSourceFilter('all')}
-                className={`px-2.5 py-1 rounded text-xs font-medium ${
-                  sourceFilter === 'all' ? 'bg-sky-600 text-white' : 'text-slate-400'
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-all ${
+                  sourceFilter === 'all'
+                    ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                    : 'text-[#687080] hover:text-[#17191F]'
                 }`}
               >
                 All ({sources.length})
               </button>
               <button
                 onClick={() => setSourceFilter('safe')}
-                className={`px-2.5 py-1 rounded text-xs font-medium ${
-                  sourceFilter === 'safe' ? 'bg-emerald-600 text-white' : 'text-slate-400'
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-all ${
+                  sourceFilter === 'safe'
+                    ? 'bg-white text-[#16845B] font-semibold shadow-sm border border-[#E6E8ED]'
+                    : 'text-[#687080] hover:text-[#17191F]'
                 }`}
               >
                 Safe
               </button>
               <button
                 onClick={() => setSourceFilter('alert')}
-                className={`px-2.5 py-1 rounded text-xs font-medium ${
-                  sourceFilter === 'alert' ? 'bg-amber-600 text-white' : 'text-slate-400'
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-all ${
+                  sourceFilter === 'alert'
+                    ? 'bg-white text-[#B7791F] font-semibold shadow-sm border border-[#E6E8ED]'
+                    : 'text-[#687080] hover:text-[#17191F]'
                 }`}
               >
                 Alerts
@@ -1143,45 +1155,45 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
             {filteredSources.map((source) => (
               <div
                 key={source.id}
-                className="bg-[#12161f] border border-[#1e2430] hover:border-[#2e3748] rounded-lg p-3.5 transition-all"
+                className="bg-white border border-[#E6E8ED] hover:border-[#CCD0D8] rounded-xl p-3.5 transition-all shadow-sm"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="font-mono text-xs font-bold text-sky-400">{source.id}</span>
-                    <h4 className="font-bold text-xs text-white mt-0.5">{source.name}</h4>
-                    <p className="text-[11px] text-slate-400">{source.location.address}</p>
+                    <span className="font-mono text-xs font-bold text-[#3157D5]">{source.id}</span>
+                    <h4 className="font-bold text-xs text-[#17191F] mt-0.5">{source.name}</h4>
+                    <p className="text-[11px] text-[#687080]">{source.location.address}</p>
                   </div>
                   <span
-                    className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded ${
+                    className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded border ${
                       source.status === 'safe'
-                        ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                        ? 'bg-[#EBF7F2] text-[#16845B] border-[#C6E7D8]'
                         : source.status === 'contaminated'
-                        ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                        : 'bg-amber-950 text-amber-300 border border-amber-800'
+                        ? 'bg-[#FDE8E9] text-[#C53B42] border-[#F5C2C4]'
+                        : 'bg-[#FEF7EC] text-[#B7791F] border-[#F7E0B8]'
                     }`}
                   >
                     {source.status.replace('_', ' ')}
                   </span>
                 </div>
 
-                <div className="mt-2.5 pt-2 border-t border-[#1e2430] grid grid-cols-3 gap-2 text-center text-xs font-mono">
-                  <div className="bg-[#0d1017] p-1.5 rounded border border-[#1e2430]">
-                    <span className="text-[10px] text-slate-500 block">pH Value</span>
-                    <span className="font-bold text-slate-200">{source.lastFTKResult?.ph || '7.2'}</span>
+                <div className="mt-2.5 pt-2 border-t border-[#E6E8ED] grid grid-cols-3 gap-2 text-center text-xs font-mono">
+                  <div className="bg-[#F8F9FB] p-1.5 rounded border border-[#E6E8ED]">
+                    <span className="text-[10px] text-[#687080] block">pH Value</span>
+                    <span className="font-bold text-[#17191F]">{source.lastFTKResult?.ph || '7.2'}</span>
                   </div>
-                  <div className="bg-[#0d1017] p-1.5 rounded border border-[#1e2430]">
-                    <span className="text-[10px] text-slate-500 block">Turbidity</span>
-                    <span className="font-bold text-slate-200">{source.lastFTKResult?.turbidity || '1.0'} NTU</span>
+                  <div className="bg-[#F8F9FB] p-1.5 rounded border border-[#E6E8ED]">
+                    <span className="text-[10px] text-[#687080] block">Turbidity</span>
+                    <span className="font-bold text-[#17191F]">{source.lastFTKResult?.turbidity || '1.0'} NTU</span>
                   </div>
-                  <div className="bg-[#0d1017] p-1.5 rounded border border-[#1e2430]">
-                    <span className="text-[10px] text-slate-500 block">Chlorine</span>
-                    <span className="font-bold text-slate-200">{source.lastFTKResult?.residualChlorine || '0.4'} mg/L</span>
+                  <div className="bg-[#F8F9FB] p-1.5 rounded border border-[#E6E8ED]">
+                    <span className="text-[10px] text-[#687080] block">Chlorine</span>
+                    <span className="font-bold text-[#17191F]">{source.lastFTKResult?.residualChlorine || '0.4'} mg/L</span>
                   </div>
                 </div>
 
                 <div className="mt-2.5 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 text-[11px]">
-                    Pop: <strong className="text-white">{source.populationServed} citizens</strong>
+                  <span className="text-[#687080] text-[11px]">
+                    Pop: <strong className="text-[#17191F]">{source.populationServed} citizens</strong>
                   </span>
                   <button
                     onClick={() => {
@@ -1191,7 +1203,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                       setAddress(source.location.address);
                       setActiveTab('report');
                     }}
-                    className="text-sky-400 hover:text-sky-300 font-semibold text-xs flex items-center gap-1"
+                    className="text-[#3157D5] hover:text-[#2545B0] font-semibold text-xs flex items-center gap-1 transition-colors"
                   >
                     <span>Report This Point</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1205,31 +1217,31 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
       {/* CAMERA QR SCANNER MODAL */}
       {isCameraScannerOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#12161f] border border-[#1e2430] rounded-lg w-full max-w-sm p-5">
-            <div className="flex items-center justify-between mb-3 border-b border-[#1e2430] pb-2.5">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white border border-[#E6E8ED] rounded-xl shadow-xl w-full max-w-sm p-5 text-[#17191F]">
+            <div className="flex items-center justify-between mb-3 border-b border-[#E6E8ED] pb-2.5">
               <div className="flex items-center gap-2">
-                <Camera className="w-4 h-4 text-sky-400" />
-                <h3 className="font-bold text-white text-sm">
+                <Camera className="w-4 h-4 text-[#3157D5]" />
+                <h3 className="font-bold text-[#17191F] text-sm">
                   Live Water Source QR Camera HUD
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCameraScannerOpen(false)}
-                className="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded"
+                className="text-[#687080] hover:text-[#17191F] text-xs px-1.5 py-0.5 rounded hover:bg-[#F1F3F7] transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {/* Flat Viewfinder */}
-            <div className="relative aspect-square w-full rounded-lg bg-[#0d1017] border border-[#1e2430] flex items-center justify-center">
-              <div className="w-36 h-36 border border-dashed border-sky-400/60 rounded flex items-center justify-center">
-                <QrCode className="w-16 h-16 text-sky-400/40" />
+            <div className="relative aspect-square w-full rounded-lg bg-[#F8F9FB] border border-[#E6E8ED] flex items-center justify-center">
+              <div className="w-36 h-36 border border-dashed border-[#3157D5]/60 rounded flex items-center justify-center">
+                <QrCode className="w-16 h-16 text-[#3157D5]/40" />
               </div>
               <div className="absolute bottom-2 text-center w-full">
-                <span className="text-[10px] font-mono text-slate-400">
+                <span className="text-[10px] font-mono text-[#687080]">
                   ALIGN QR CODE WITHIN FRAME
                 </span>
               </div>
@@ -1237,7 +1249,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
 
             {/* Quick Test QR Taps */}
             <div className="mt-3 space-y-1.5">
-              <span className="text-[11px] text-slate-400 block font-mono">
+              <span className="text-[11px] text-[#687080] block font-mono">
                 Tap to simulate camera scan:
               </span>
               <div className="grid grid-cols-2 gap-1.5">
@@ -1249,10 +1261,10 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
                       handleSelectSource(s);
                       setIsCameraScannerOpen(false);
                     }}
-                    className="p-1.5 rounded bg-[#0d1017] border border-[#1e2430] hover:border-sky-500 text-left text-xs transition-all"
+                    className="p-2 rounded bg-white border border-[#E6E8ED] hover:border-[#3157D5] hover:bg-[#F4F6FC] text-left text-xs transition-all"
                   >
-                    <span className="font-mono font-bold text-sky-400 block text-[11px]">{s.id}</span>
-                    <span className="text-slate-300 truncate block text-[10px]">{s.name}</span>
+                    <span className="font-mono font-bold text-[#3157D5] block text-[11px]">{s.id}</span>
+                    <span className="text-[#687080] truncate block text-[10px]">{s.name}</span>
                   </button>
                 ))}
               </div>
