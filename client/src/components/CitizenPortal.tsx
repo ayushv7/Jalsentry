@@ -76,6 +76,7 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
   const [address, setAddress] = useState<string>('Central Village Chaupal, Bagru');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submissionSuccess, setSubmissionSuccess] = useState<any | null>(null);
+  const [reportStep, setReportStep] = useState<1 | 2 | 3>(1);
 
   // Camera QR Scanner Modal State
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState<boolean>(false);
@@ -359,440 +360,533 @@ export const CitizenPortal: React.FC<CitizenPortalProps> = ({
               </div>
             </div>
           ) : (
-            /* Reporting Form */
+            /* Reporting Form - Stepped Wizard (No overwhelming vertical scroll) */
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Stepper Progress Bar */}
+              <div className="flex items-center justify-between bg-[#12161f] border border-[#1e2430] rounded-lg p-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setReportStep(1)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
+                    reportStep === 1
+                      ? 'bg-sky-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full bg-[#0d1017] flex items-center justify-center text-[10px] font-mono">1</span>
+                  <span>{language === 'hi' ? 'जल स्रोत' : '1. Water Point'}</span>
+                </button>
+
+                <span className="text-slate-600">→</span>
+
+                <button
+                  type="button"
+                  onClick={() => setReportStep(2)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
+                    reportStep === 2
+                      ? 'bg-sky-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full bg-[#0d1017] flex items-center justify-center text-[10px] font-mono">2</span>
+                  <span>{language === 'hi' ? 'समस्या का प्रकार' : '2. Anomaly Type'}</span>
+                </button>
+
+                <span className="text-slate-600">→</span>
+
+                <button
+                  type="button"
+                  onClick={() => setReportStep(3)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
+                    reportStep === 3
+                      ? 'bg-sky-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full bg-[#0d1017] flex items-center justify-center text-[10px] font-mono">3</span>
+                  <span>{language === 'hi' ? 'साक्ष्य व जमा करें' : '3. Evidence & Submit'}</span>
+                </button>
+              </div>
+
               {/* Step 1: Identify Water Source */}
-              <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1e2430] text-sky-400 flex items-center justify-center font-mono font-bold text-xs">
-                      1
-                    </div>
+              {reportStep === 1 && (
+                <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-bold text-white text-sm">
                         {language === 'hi' ? 'जल स्रोत की पहचान (QR एवं GPS)' : 'Identify Water Source (QR & GPS)'}
                       </h3>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsCameraScannerOpen(true)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0d1017] border border-[#1e2430] text-sky-300 hover:border-sky-500 text-xs font-medium"
-                  >
-                    <Scan className="w-3.5 h-3.5" />
-                    <span>{language === 'hi' ? 'कैमरा स्कैनर' : 'Scan Live QR'}</span>
-                  </button>
-                </div>
-
-                {/* Known Water Source Quick Selector */}
-                <div className="space-y-3">
-                  <label className="block text-xs font-semibold text-slate-300">
-                    {language === 'hi' ? 'त्वरित चयन (प्रमुख जल स्रोत):' : 'Select Registered Source or Tap on Placard:'}
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {sources.slice(0, 3).map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => handleSelectSource(s)}
-                        className={`p-2.5 rounded-lg border text-left transition-all ${
-                          sourceId.toUpperCase() === s.id.toUpperCase()
-                            ? 'bg-[#18202e] border-sky-500 text-white'
-                            : 'bg-[#0d1017] border-[#1e2430] hover:border-[#2e3748]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="font-bold text-sky-400">{s.id}</span>
-                          <span className="text-[9px] px-1 rounded uppercase font-bold bg-[#1e2430] text-slate-300">
-                            {s.type.replace('_', ' ')}
-                          </span>
-                        </div>
-                        <p className="text-xs font-bold text-slate-200 truncate mt-1">{s.name}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{s.location.gramPanchayat}</p>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Manual ID & GPS coordinate readouts */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <div>
-                      <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                        QR SOURCE CODE
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={sourceId}
-                          onChange={(e) => setSourceId(e.target.value)}
-                          placeholder="e.g. JS-RAJ-1084"
-                          className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
-                        />
-                        <QrCode className="w-4 h-4 text-sky-400 absolute right-3 top-2.5 pointer-events-none" />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                        GPS LOCATION
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          readOnly
-                          value={`${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`}
-                          className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-300 font-mono"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleUseCurrentLocation}
-                          title="Get real-time device GPS"
-                          className="px-2.5 py-2 bg-[#1e2430] border border-[#2e3748] text-slate-300 hover:text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1 shrink-0"
-                        >
-                          <Navigation className="w-3.5 h-3.5 text-sky-400" />
-                          <span>GPS</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {selectedSource && (
-                    <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-sky-400 shrink-0" />
-                        <div>
-                          <p className="text-slate-200 font-semibold">{selectedSource.name}</p>
-                          <p className="text-slate-400 text-[11px]">{selectedSource.location.address}</p>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#1e2430] text-slate-300">
-                        {selectedSource.vulnerableFacility !== 'none'
-                          ? `⚠️ Near ${selectedSource.vulnerableFacility}`
-                          : 'Public Source'}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Step 2: Select Water Problems */}
-              <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1e2430] text-sky-400 flex items-center justify-center font-mono font-bold text-xs">
-                      2
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-white text-sm">
-                        {language === 'hi' ? 'समस्या का प्रकार चुनें' : 'Water Quality Anomaly Observed'}
-                      </h3>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400 uppercase bg-[#0d1017] px-2 py-0.5 rounded border border-[#1e2430]">
-                    Select Anomaly
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {[
-                    {
-                      id: 'discoloration_turbid' as IssueCategory,
-                      title: language === 'hi' ? 'मटमैला / लाल-पीला पानी' : 'Discoloration / Turbidity',
-                      desc: language === 'hi' ? 'जंग जैसा लाल या मिट्टी मिला गंदा पानी' : 'Muddy, reddish rust, or turbid particles',
-                      icon: '🟤',
-                    },
-                    {
-                      id: 'foul_odour' as IssueCategory,
-                      title: language === 'hi' ? 'सड़े अंडे / नाले जैसी दुर्गन्ध' : 'Foul / Sewage Odour',
-                      desc: language === 'hi' ? 'तीव्र गंध, सीवर या रासायनिक बदबू' : 'Rotten egg, sewage, or chemical septic odour',
-                      icon: '🦨',
-                    },
-                    {
-                      id: 'chemical_taste' as IssueCategory,
-                      title: language === 'hi' ? 'खारा / कड़वा / धातु का स्वाद' : 'Chemical / Saline Taste',
-                      desc: language === 'hi' ? 'अत्यधिक खारा या कड़वा स्वाद' : 'Metallic, highly brackish, or bitter taste',
-                      icon: '🧂',
-                    },
-                    {
-                      id: 'pipe_leakage_sewage' as IssueCategory,
-                      title: language === 'hi' ? 'पाइपलाइन लीकेज व नाले का पानी' : 'Pipeline Leakage / Sewage Mixing',
-                      desc: language === 'hi' ? 'खुले नाले के पास पाइप फूटा होना' : 'Cross-contamination near open gutter or drain',
-                      icon: '🚰',
-                    },
-                    {
-                      id: 'health_symptoms' as IssueCategory,
-                      title: language === 'hi' ? 'उल्टी-दस्त व बीमारी के लक्षण' : 'Health Symptoms / Illness (Urgent)',
-                      desc: language === 'hi' ? 'मुहल्ले में डायरिया व पेट दर्द की शिकायत' : 'Diarrhea, cramps, or acute gastro in family',
-                      icon: '⚠️',
-                      urgent: true,
-                    },
-                    {
-                      id: 'pump_breakdown' as IssueCategory,
-                      title: language === 'hi' ? 'हैंडपंप / नल यांत्रिक खराबी' : 'Pump Mechanical Breakdown',
-                      desc: language === 'hi' ? 'पानी न निकलना या हैंडल टूटा होना' : 'No discharge, corroded riser pipe, broken head',
-                      icon: '⚙️',
-                    },
-                  ].map((issue) => {
-                    const isChecked = selectedIssues.includes(issue.id);
-                    return (
-                      <button
-                        key={issue.id}
-                        type="button"
-                        onClick={() => toggleIssue(issue.id)}
-                        className={`p-3 rounded-lg border text-left flex items-start gap-2.5 transition-all ${
-                          isChecked
-                            ? issue.urgent
-                              ? 'bg-rose-950/40 border-rose-500 text-rose-200'
-                              : 'bg-[#18202e] border-sky-500 text-white'
-                            : 'bg-[#0d1017] border-[#1e2430] hover:border-[#2e3748]'
-                        }`}
-                      >
-                        <span className="text-lg shrink-0 mt-0.5">{issue.icon}</span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <h4
-                              className={`text-xs font-semibold ${
-                                isChecked ? (issue.urgent ? 'text-rose-300' : 'text-sky-300') : 'text-slate-200'
-                              }`}
-                            >
-                              {issue.title}
-                            </h4>
-                            {issue.urgent && (
-                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-800">
-                                SLA 18H
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{issue.desc}</p>
-                        </div>
-                        <div
-                          className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${
-                            isChecked
-                              ? issue.urgent
-                                ? 'bg-rose-600 border-rose-500 text-white'
-                                : 'bg-sky-600 border-sky-500 text-white'
-                              : 'border-[#1e2430] bg-[#12161f]'
-                          }`}
-                        >
-                          {isChecked && <CheckCircle className="w-3 h-3" />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Urgency Level Chips */}
-                <div className="mt-4 pt-4 border-t border-[#1e2430]">
-                  <label className="block text-xs font-semibold text-slate-300 mb-2">
-                    {language === 'hi' ? 'प्राथमिकता स्तर (गंभीरता):' : 'Severity & Priority Level:'}
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[
-                      { id: 'low', label: 'Low', color: 'text-slate-400' },
-                      { id: 'medium', label: 'Medium', color: 'text-amber-400' },
-                      { id: 'high', label: 'High', color: 'text-orange-400' },
-                      { id: 'critical', label: 'Critical', color: 'text-rose-400' },
-                    ].map((lvl) => (
-                      <button
-                        key={lvl.id}
-                        type="button"
-                        onClick={() => setSeverity(lvl.id as any)}
-                        className={`py-1.5 rounded-lg text-xs font-mono font-semibold uppercase tracking-wider border transition-all ${
-                          severity === lvl.id
-                            ? 'bg-sky-600 border-sky-500 text-white'
-                            : `bg-[#0d1017] border-[#1e2430] ${lvl.color} hover:border-[#2e3748]`
-                        }`}
-                      >
-                        {lvl.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 3: Photographic Evidence & Voice Note */}
-              <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1e2430] text-sky-400 flex items-center justify-center font-mono font-bold text-xs">
-                      3
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-white text-sm">
-                        {language === 'hi' ? 'फोटो साक्ष्य एवं वॉइस नोट' : 'Evidence Photo & Voice Note'}
-                      </h3>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">Time & Location Stamped</span>
-                </div>
-
-                <div className="space-y-3.5">
-                  {/* Photo Presets */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-2">
-                      {language === 'hi' ? 'पानी की तस्वीर चुनें या अपलोड करें:' : 'Field Photographic Evidence:'}
-                    </label>
-                    <div className="grid grid-cols-3 gap-2 mb-2.5">
-                      {PRESET_EVIDENCE_PHOTOS.map((p, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            setPhotoUrl(p.url);
-                            setCustomPhotoSelected(false);
-                          }}
-                          className={`relative rounded-lg overflow-hidden border transition-all aspect-video group ${
-                            photoUrl === p.url && !customPhotoSelected
-                              ? 'border-sky-500 ring-1 ring-sky-500'
-                              : 'border-[#1e2430] hover:border-[#2e3748]'
-                          }`}
-                        >
-                          <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-1.5">
-                            <span className="text-[10px] font-semibold text-white leading-tight truncate">
-                              {p.label}
-                            </span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-
-                    <input
-                      type="text"
-                      value={photoUrl}
-                      onChange={(e) => {
-                        setPhotoUrl(e.target.value);
-                        setCustomPhotoSelected(true);
-                      }}
-                      placeholder="Image URL or Base64 Photo"
-                      className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono"
-                    />
-                  </div>
-
-                  {/* Rural Accessibility: Voice Memo */}
-                  <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
-                          isRecordingVoice
-                            ? 'bg-rose-600 text-white'
-                            : hasVoiceMemo
-                            ? 'bg-emerald-950 border border-emerald-500 text-emerald-400'
-                            : 'bg-[#1e2430] text-sky-400'
-                        }`}
-                      >
-                        {isRecordingVoice ? (
-                          <Mic className="w-4 h-4" />
-                        ) : hasVoiceMemo ? (
-                          <Volume2 className="w-4 h-4" />
-                        ) : (
-                          <Mic className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-semibold text-white">
-                          {isRecordingVoice
-                            ? (language === 'hi' ? 'रिकॉर्डिंग चालू है... बोलें' : 'Recording voice note... Speak')
-                            : hasVoiceMemo
-                            ? (language === 'hi' ? 'वॉइस नोट रिकॉर्ड हो गया (0:04s)' : 'Voice Note Attached (0:04s)')
-                            : (language === 'hi' ? 'बोलकर शिकायत दर्ज करें (वॉइस नोट)' : 'Record Voice Complaint')}
-                        </h4>
-                        <p className="text-[11px] text-slate-400">
-                          {language === 'hi'
-                            ? 'ग्रामीण नागरिकों हेतु सुगम वॉइस इनपुट'
-                            : 'Audio complaint accessibility for rural citizens'}
-                        </p>
-                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {language === 'hi'
+                          ? 'नल या हैंडपंप का चयन करें, QR कोड स्कैन करें या GPS लोकेशन उपयोग करें।'
+                          : 'Select an asset, scan the placard QR code, or use device GPS coordinates.'}
+                      </p>
                     </div>
 
                     <button
                       type="button"
-                      onClick={handleToggleVoiceRecord}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                        isRecordingVoice
-                          ? 'bg-rose-600 text-white'
-                          : hasVoiceMemo
-                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-600'
-                          : 'bg-[#1e2430] text-slate-300 hover:text-white border border-[#2e3748]'
-                      }`}
+                      onClick={() => setIsCameraScannerOpen(true)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0d1017] border border-[#1e2430] text-sky-300 hover:border-sky-500 text-xs font-medium"
                     >
-                      <Mic className="w-3.5 h-3.5" />
-                      <span>{isRecordingVoice ? 'Stop' : hasVoiceMemo ? 'Re-record' : 'Tap to Record'}</span>
+                      <Scan className="w-3.5 h-3.5" />
+                      <span>{language === 'hi' ? 'कैमरा स्कैनर' : 'Scan Live QR'}</span>
                     </button>
                   </div>
 
-                  {/* Text Observations */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      {language === 'hi' ? 'विवरण / टिप्पणी:' : 'Description & Remarks:'}
+                  {/* Known Water Source Quick Selector */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      {language === 'hi' ? 'त्वरित चयन (प्रमुख जल स्रोत):' : 'Select Registered Source Point:'}
                     </label>
-                    <textarea
-                      rows={2}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder={
-                        language === 'hi'
-                          ? 'समस्या के बारे में लिखें (जैसे नलों में बदबू आ रही है, बच्चे बीमार हो रहे हैं)...'
-                          : 'Describe observations (e.g. leaking joint near open drain, water smells rotten)...'
-                      }
-                      className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {sources.slice(0, 3).map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => handleSelectSource(s)}
+                          className={`p-2.5 rounded-lg border text-left transition-all ${
+                            sourceId.toUpperCase() === s.id.toUpperCase()
+                              ? 'bg-[#18202e] border-sky-500 text-white'
+                              : 'bg-[#0d1017] border-[#1e2430] hover:border-[#2e3748]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-mono text-[11px]">
+                            <span className="font-bold text-sky-400">{s.id}</span>
+                            <span className="text-[9px] px-1 rounded uppercase font-bold bg-[#1e2430] text-slate-300">
+                              {s.type.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-200 truncate mt-1">{s.name}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{s.location.gramPanchayat}</p>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Manual ID & GPS coordinate readouts */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                          QR SOURCE CODE
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={sourceId}
+                            onChange={(e) => setSourceId(e.target.value)}
+                            placeholder="e.g. JS-RAJ-1084"
+                            className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+                          />
+                          <QrCode className="w-4 h-4 text-sky-400 absolute right-3 top-2.5 pointer-events-none" />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                          GPS LOCATION
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            readOnly
+                            value={`${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`}
+                            className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-300 font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleUseCurrentLocation}
+                            title="Get real-time device GPS"
+                            className="px-2.5 py-2 bg-[#1e2430] border border-[#2e3748] text-slate-300 hover:text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1 shrink-0"
+                          >
+                            <Navigation className="w-3.5 h-3.5 text-sky-400" />
+                            <span>GPS</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {selectedSource && (
+                      <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4 text-sky-400 shrink-0" />
+                          <div>
+                            <p className="text-slate-200 font-semibold">{selectedSource.name}</p>
+                            <p className="text-slate-400 text-[11px]">{selectedSource.location.address}</p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#1e2430] text-slate-300">
+                          {selectedSource.vulnerableFacility !== 'none'
+                            ? `Near ${selectedSource.vulnerableFacility}`
+                            : 'Public Source'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Reporter Details */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-[#1e2430]">
+                  <div className="flex justify-end pt-2 border-t border-[#1e2430]">
+                    <button
+                      type="button"
+                      onClick={() => setReportStep(2)}
+                      className="btn-minimal px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <span>{language === 'hi' ? 'आगे: समस्या चुनें' : 'Next: Select Issue'}</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2: Select Water Problems */}
+              {reportStep === 2 && (
+                <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">
-                        {language === 'hi' ? 'आपका नाम (वैकल्पिक)' : 'Your Name (Optional)'}
-                      </label>
-                      <input
-                        type="text"
-                        value={reporterName}
-                        onChange={(e) => setReporterName(e.target.value)}
-                        placeholder="e.g. Ramesh Chandra"
-                        className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200"
-                      />
+                      <h3 className="font-bold text-white text-sm">
+                        {language === 'hi' ? 'समस्या का प्रकार चुनें' : 'Water Quality Anomaly Observed'}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {language === 'hi'
+                          ? 'लागू होने वाले सभी विकल्प चुनें।'
+                          : 'Select one or more categories that match the contamination.'}
+                      </p>
                     </div>
+                    <span className="text-[10px] font-mono text-slate-400 uppercase bg-[#0d1017] px-2 py-0.5 rounded border border-[#1e2430]">
+                      Step 2 of 3
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {[
+                      {
+                        id: 'discoloration_turbid' as IssueCategory,
+                        title: language === 'hi' ? 'मटमैला / लाल-पीला पानी' : 'Discoloration / Turbidity',
+                        desc: language === 'hi' ? 'जंग जैसा लाल या मिट्टी मिला गंदा पानी' : 'Muddy, reddish rust, or turbid particles',
+                        icon: '🟤',
+                      },
+                      {
+                        id: 'foul_odour' as IssueCategory,
+                        title: language === 'hi' ? 'सड़े अंडे / नाले जैसी दुर्गन्ध' : 'Foul / Sewage Odour',
+                        desc: language === 'hi' ? 'तीव्र गंध, सीवर या रासायनिक बदबू' : 'Rotten egg, sewage, or chemical septic odour',
+                        icon: '🦨',
+                      },
+                      {
+                        id: 'chemical_taste' as IssueCategory,
+                        title: language === 'hi' ? 'खारा / कड़वा / धातु का स्वाद' : 'Chemical / Saline Taste',
+                        desc: language === 'hi' ? 'अत्यधिक खारा या कड़वा स्वाद' : 'Metallic, highly brackish, or bitter taste',
+                        icon: '🧂',
+                      },
+                      {
+                        id: 'pipe_leakage_sewage' as IssueCategory,
+                        title: language === 'hi' ? 'पाइपलाइन लीकेज व नाले का पानी' : 'Pipeline Leakage / Sewage Mixing',
+                        desc: language === 'hi' ? 'खुले नाले के पास पाइप फूटा होना' : 'Cross-contamination near open gutter or drain',
+                        icon: '🚰',
+                      },
+                      {
+                        id: 'health_symptoms' as IssueCategory,
+                        title: language === 'hi' ? 'उल्टी-दस्त व बीमारी के लक्षण' : 'Health Symptoms / Illness (Urgent)',
+                        desc: language === 'hi' ? 'मुहल्ले में डायरिया व पेट दर्द की शिकायत' : 'Diarrhea, cramps, or acute gastro in family',
+                        icon: '⚠️',
+                        urgent: true,
+                      },
+                      {
+                        id: 'pump_breakdown' as IssueCategory,
+                        title: language === 'hi' ? 'हैंडपंप / नल यांत्रिक खराबी' : 'Pump Mechanical Breakdown',
+                        desc: language === 'hi' ? 'पानी न निकलना या हैंडल टूटा होना' : 'No discharge, corroded riser pipe, broken head',
+                        icon: '⚙️',
+                      },
+                    ].map((issue) => {
+                      const isChecked = selectedIssues.includes(issue.id);
+                      return (
+                        <button
+                          key={issue.id}
+                          type="button"
+                          onClick={() => toggleIssue(issue.id)}
+                          className={`p-3 rounded-lg border text-left flex items-start gap-2.5 transition-all ${
+                            isChecked
+                              ? issue.urgent
+                                ? 'bg-rose-950/40 border-rose-500 text-rose-200'
+                                : 'bg-[#18202e] border-sky-500 text-white'
+                              : 'bg-[#0d1017] border-[#1e2430] hover:border-[#2e3748]'
+                          }`}
+                        >
+                          <span className="text-lg shrink-0 mt-0.5">{issue.icon}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <h4
+                                className={`text-xs font-semibold ${
+                                  isChecked ? (issue.urgent ? 'text-rose-300' : 'text-sky-300') : 'text-slate-200'
+                                }`}
+                              >
+                                {issue.title}
+                              </h4>
+                              {issue.urgent && (
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-800">
+                                  SLA 18H
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{issue.desc}</p>
+                          </div>
+                          <div
+                            className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${
+                              isChecked
+                                ? issue.urgent
+                                  ? 'bg-rose-600 border-rose-500 text-white'
+                                  : 'bg-sky-600 border-sky-500 text-white'
+                                : 'border-[#1e2430] bg-[#12161f]'
+                            }`}
+                          >
+                            {isChecked && <CheckCircle className="w-3 h-3" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Urgency Level Chips */}
+                  <div className="pt-2 border-t border-[#1e2430]">
+                    <label className="block text-xs font-semibold text-slate-300 mb-2">
+                      {language === 'hi' ? 'प्राथमिकता स्तर (गंभीरता):' : 'Severity & Priority Level:'}
+                    </label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        { id: 'low', label: 'Low', color: 'text-slate-400' },
+                        { id: 'medium', label: 'Medium', color: 'text-amber-400' },
+                        { id: 'high', label: 'High', color: 'text-orange-400' },
+                        { id: 'critical', label: 'Critical', color: 'text-rose-400' },
+                      ].map((lvl) => (
+                        <button
+                          key={lvl.id}
+                          type="button"
+                          onClick={() => setSeverity(lvl.id as any)}
+                          className={`py-1.5 rounded-lg text-xs font-mono font-semibold uppercase tracking-wider border transition-all ${
+                            severity === lvl.id
+                              ? 'bg-sky-600 border-sky-500 text-white'
+                              : `bg-[#0d1017] border-[#1e2430] ${lvl.color} hover:border-[#2e3748]`
+                          }`}
+                        >
+                          {lvl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-[#1e2430]">
+                    <button
+                      type="button"
+                      onClick={() => setReportStep(1)}
+                      className="btn-minimal px-4 py-2 bg-[#0d1017] border border-[#1e2430] hover:border-[#2e3748] text-slate-300 text-xs font-semibold"
+                    >
+                      <span>← {language === 'hi' ? 'पीछे' : 'Back'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReportStep(3)}
+                      className="btn-minimal px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <span>{language === 'hi' ? 'आगे: साक्ष्य जोड़ें' : 'Next: Evidence & Submit'}</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 3: Photographic Evidence & Voice Note */}
+              {reportStep === 3 && (
+                <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">
-                        {language === 'hi' ? 'मोबाइल नंबर (SMS सूचना हेतु)' : 'Mobile Phone (For Updates)'}
+                      <h3 className="font-bold text-white text-sm">
+                        {language === 'hi' ? 'फोटो साक्ष्य एवं वॉइस नोट' : 'Evidence Photo & Voice Note'}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {language === 'hi'
+                          ? 'फोटो या वॉइस नोट संलग्न करें ताकि जल बोर्ड त्वरित कार्रवाई कर सके।'
+                          : 'Attach photo proof or record a voice memo for automated triage.'}
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400 uppercase bg-[#0d1017] px-2 py-0.5 rounded border border-[#1e2430]">
+                      Step 3 of 3
+                    </span>
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {/* Photo Presets */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-2">
+                        {language === 'hi' ? 'पानी की तस्वीर चुनें या अपलोड करें:' : 'Field Photographic Evidence:'}
                       </label>
+                      <div className="grid grid-cols-3 gap-2 mb-2.5">
+                        {PRESET_EVIDENCE_PHOTOS.map((p, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setPhotoUrl(p.url);
+                              setCustomPhotoSelected(false);
+                            }}
+                            className={`relative rounded-lg overflow-hidden border transition-all aspect-video group ${
+                              photoUrl === p.url && !customPhotoSelected
+                                ? 'border-sky-500 ring-1 ring-sky-500'
+                                : 'border-[#1e2430] hover:border-[#2e3748]'
+                            }`}
+                          >
+                            <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-1.5">
+                              <span className="text-[10px] font-semibold text-white leading-tight truncate">
+                                {p.label}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+
                       <input
                         type="text"
-                        value={reporterPhone}
-                        onChange={(e) => setReporterPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
+                        value={photoUrl}
+                        onChange={(e) => {
+                          setPhotoUrl(e.target.value);
+                          setCustomPhotoSelected(true);
+                        }}
+                        placeholder="Image URL or Base64 Photo"
                         className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono"
                       />
                     </div>
+
+                    {/* Rural Accessibility: Voice Memo */}
+                    <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+                            isRecordingVoice
+                              ? 'bg-rose-600 text-white'
+                              : hasVoiceMemo
+                              ? 'bg-emerald-950 border border-emerald-500 text-emerald-400'
+                              : 'bg-[#1e2430] text-sky-400'
+                          }`}
+                        >
+                          {isRecordingVoice ? (
+                            <Mic className="w-4 h-4" />
+                          ) : hasVoiceMemo ? (
+                            <Volume2 className="w-4 h-4" />
+                          ) : (
+                            <Mic className="w-4 h-4" />
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold text-white">
+                            {isRecordingVoice
+                              ? (language === 'hi' ? 'रिकॉर्डिंग चालू है... बोलें' : 'Recording voice note... Speak')
+                              : hasVoiceMemo
+                              ? (language === 'hi' ? 'वॉइस नोट रिकॉर्ड हो गया (0:04s)' : 'Voice Note Attached (0:04s)')
+                              : (language === 'hi' ? 'बोलकर शिकायत दर्ज करें (वॉइस नोट)' : 'Record Voice Complaint')}
+                          </h4>
+                          <p className="text-[11px] text-slate-400">
+                            {language === 'hi'
+                              ? 'ग्रामीण नागरिकों हेतु सुगम वॉइस इनपुट'
+                              : 'Audio complaint accessibility for rural citizens'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleVoiceRecord}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                          isRecordingVoice
+                            ? 'bg-rose-600 text-white'
+                            : hasVoiceMemo
+                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-600'
+                            : 'bg-[#1e2430] text-slate-300 hover:text-white border border-[#2e3748]'
+                        }`}
+                      >
+                        <Mic className="w-3.5 h-3.5" />
+                        <span>{isRecordingVoice ? 'Stop' : hasVoiceMemo ? 'Re-record' : 'Tap to Record'}</span>
+                      </button>
+                    </div>
+
+                    {/* Text Observations */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        {language === 'hi' ? 'विवरण / टिप्पणी:' : 'Description & Remarks:'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder={
+                          language === 'hi'
+                            ? 'समस्या के बारे में लिखें (जैसे नलों में बदबू आ रही है, बच्चे बीमार हो रहे हैं)...'
+                            : 'Describe observations (e.g. leaking joint near open drain, water smells rotten)...'
+                        }
+                        className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                      />
+                    </div>
+
+                    {/* Reporter Details */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-[#1e2430]">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">
+                          {language === 'hi' ? 'आपका नाम (वैकल्पिक)' : 'Your Name (Optional)'}
+                        </label>
+                        <input
+                          type="text"
+                          value={reporterName}
+                          onChange={(e) => setReporterName(e.target.value)}
+                          placeholder="e.g. Ramesh Chandra"
+                          className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">
+                          {language === 'hi' ? 'मोबाइल नंबर (SMS सूचना हेतु)' : 'Mobile Phone (For Updates)'}
+                        </label>
+                        <input
+                          type="text"
+                          value={reporterPhone}
+                          onChange={(e) => setReporterPhone(e.target.value)}
+                          placeholder="+91 98765 43210"
+                          className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions & Submit Button */}
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#1e2430]">
+                    <button
+                      type="button"
+                      onClick={() => setReportStep(2)}
+                      className="btn-minimal px-4 py-3 bg-[#0d1017] border border-[#1e2430] hover:border-[#2e3748] text-slate-300 text-xs font-semibold"
+                    >
+                      <span>← {language === 'hi' ? 'पीछे' : 'Back'}</span>
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="btn-minimal flex-1 py-3 px-5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <span>Processing PostGIS ST_DWithin Clustering...</span>
+                      ) : isOffline ? (
+                        <>
+                          <Upload className="w-4 h-4 text-white" />
+                          <span>Store In Offline SQLite Queue</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4 text-white" />
+                          <span>
+                            {language === 'hi'
+                              ? 'सत्यापित शिकायत दर्ज करें'
+                              : 'Submit Verified Water Quality Report'}
+                          </span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="btn-minimal w-full py-3 px-5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <span>Processing PostGIS ST_DWithin Clustering...</span>
-                ) : isOffline ? (
-                  <>
-                    <Upload className="w-4 h-4 text-white" />
-                    <span>Store In Offline SQLite Queue</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4 text-white" />
-                    <span>
-                      {language === 'hi'
-                        ? 'सत्यापित शिकायत दर्ज करें'
-                        : 'Submit Verified Water Quality Report'}
-                    </span>
-                  </>
-                )}
-              </button>
+              )}
             </form>
           )}
         </>

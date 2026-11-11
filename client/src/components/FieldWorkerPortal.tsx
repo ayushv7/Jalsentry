@@ -16,6 +16,8 @@ import {
   Beaker,
   Sparkles,
   Calculator,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -79,6 +81,8 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [actionSuccess, setActionSuccess] = useState<boolean>(false);
+  const [activeWorkerTab, setActiveWorkerTab] = useState<'ftk_test' | 'remedy'>('ftk_test');
+  const [isDosingModalOpen, setIsDosingModalOpen] = useState<boolean>(false);
 
   // Dynamic Colorimetric Reagent Fluid Colors
   const getPhColor = (val: number) => {
@@ -270,55 +274,38 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
             </div>
           </div>
 
-          {/* Bleaching Powder Chemical Dosing Calculator */}
-          <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-4 space-y-2.5">
-            <div className="flex items-center gap-1.5 border-b border-[#1e2430] pb-2">
-              <Calculator className="w-3.5 h-3.5 text-amber-400" />
-              <h4 className="font-bold text-xs text-white uppercase tracking-wider">
-                Chlorination Dosing Calculator
-              </h4>
-            </div>
-
-            <div className="space-y-2 text-xs">
+          {/* Chlorination Dosing Calculator Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsDosingModalOpen(true)}
+            className="w-full p-3 rounded-lg bg-[#0d1017] border border-[#1e2430] hover:border-amber-500/60 text-left flex items-center justify-between text-xs transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded bg-[#18202e] text-amber-400 flex items-center justify-center">
+                <Calculator className="w-4 h-4" />
+              </div>
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                  Reservoir / Well Capacity (Liters)
-                </label>
-                <input
-                  type="number"
-                  step="1000"
-                  value={tankCapacityLiters}
-                  onChange={(e) => setTankCapacityLiters(parseInt(e.target.value) || 0)}
-                  className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:border-amber-500 focus:outline-none"
-                />
+                <p className="font-semibold text-white">Chlorination Dosing Helper</p>
+                <p className="text-[11px] text-slate-400">Calculate shock bleach dose</p>
               </div>
-
-              <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-3 flex items-center justify-between">
-                <span className="text-slate-400 text-[11px]">Bleaching Powder (33% Cl):</span>
-                <span className="font-mono font-bold text-sm text-amber-400">
-                  {recommendedBleachGrams} grams
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-500 italic">
-                *Based on CPHEEO rural drinking water guidelines (10 mg/L shock dose for disinfection).
-              </p>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </button>
         </div>
 
         {/* Right Column: Interactive FTK Laboratory Reagents & Remedy Form (8 cols) */}
         <div className="lg:col-span-8">
           {activeCluster ? (
-            <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-6 space-y-6">
+            <div className="bg-[#12161f] border border-[#1e2430] rounded-lg p-5 space-y-4">
               {/* Header */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1e2430] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1e2430] pb-3">
                 <div>
                   <div className="flex items-center gap-2 font-mono text-xs">
                     <span className="font-bold text-amber-400">Order: {activeCluster.id}</span>
                     <span className="text-slate-600">|</span>
                     <span className="text-sky-400">Source: {activeCluster.sourceId}</span>
                   </div>
-                  <h3 className="text-lg font-bold text-white mt-1">
+                  <h3 className="text-base font-bold text-white mt-0.5">
                     {activeCluster.sourceName}
                   </h3>
                   <p className="text-xs text-slate-400">
@@ -363,314 +350,377 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleResolveSubmit} className="space-y-6">
-                  {/* Digital Chemical Colorimetric Reagent Tubes */}
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <FlaskConical className="w-4 h-4 text-sky-400" />
-                        <h4 className="font-bold text-white text-sm">
-                          Colorimetric FTK Reagent Vials (BIS 10500 : 2012)
-                        </h4>
-                      </div>
-                      <span className="text-[11px] font-mono text-slate-400">Chemical Reaction Test</span>
-                    </div>
-
-                    {/* Interactive Vials Visualization */}
-                    <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-4 mb-4 grid grid-cols-3 gap-4 text-center">
-                      {/* pH Tube */}
-                      <div className="flex flex-col items-center">
-                        <div className="test-tube mb-2">
-                          <div
-                            className="test-tube-fluid"
-                            style={{
-                              height: '75%',
-                              backgroundColor: getPhColor(ph),
-                            }}
-                          >
-                            <div
-                              className="test-tube-meniscus"
-                              style={{ backgroundColor: getPhColor(ph) }}
-                            ></div>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono text-slate-400">pH VIAL</span>
-                        <span className="text-xs font-mono font-bold text-white mt-0.5">{ph}</span>
-                      </div>
-
-                      {/* Chlorine Tube */}
-                      <div className="flex flex-col items-center">
-                        <div className="test-tube mb-2">
-                          <div
-                            className="test-tube-fluid"
-                            style={{
-                              height: chlorine > 0 ? '70%' : '15%',
-                              backgroundColor: getChlorineColor(chlorine),
-                            }}
-                          >
-                            <div
-                              className="test-tube-meniscus"
-                              style={{ backgroundColor: getChlorineColor(chlorine) }}
-                            ></div>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono text-slate-400">CHLORINE</span>
-                        <span className="text-xs font-mono font-bold text-white mt-0.5">{chlorine} mg/L</span>
-                      </div>
-
-                      {/* Coliform H2S Tube */}
-                      <div className="flex flex-col items-center">
-                        <div className="test-tube mb-2">
-                          <div
-                            className="test-tube-fluid"
-                            style={{
-                              height: '80%',
-                              backgroundColor: getColiformColor(coliform),
-                            }}
-                          >
-                            <div
-                              className="test-tube-meniscus"
-                              style={{ backgroundColor: getColiformColor(coliform) }}
-                            ></div>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono text-slate-400">H2S BACTERIA</span>
-                        <span
-                          className={`text-xs font-mono font-bold mt-0.5 ${
-                            coliform === 'Positive' ? 'text-rose-400' : 'text-emerald-400'
-                          }`}
-                        >
-                          {coliform}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Numeric Parameter Inputs */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#0d1017] p-4 rounded-lg border border-[#1e2430] font-mono text-xs">
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">pH (6.5 - 8.5)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          max="14"
-                          value={ph}
-                          onChange={(e) => setPh(parseFloat(e.target.value) || 0)}
-                          className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">Turbidity (&lt;5 NTU)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          value={turbidity}
-                          onChange={(e) => setTurbidity(parseFloat(e.target.value) || 0)}
-                          className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">Free Cl (&gt;0.2 mg/L)</label>
-                        <input
-                          type="number"
-                          step="0.05"
-                          min="0"
-                          value={chlorine}
-                          onChange={(e) => setChlorine(parseFloat(e.target.value) || 0)}
-                          className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">Coliform H2S Vial</label>
-                        <select
-                          value={coliform}
-                          onChange={(e) => setColiform(e.target.value as any)}
-                          className={`w-full rounded-lg px-2 py-1.5 font-bold ${
-                            coliform === 'Positive'
-                              ? 'bg-rose-950 border border-rose-600 text-rose-300'
-                              : 'bg-emerald-950 border border-emerald-600 text-emerald-300'
-                          }`}
-                        >
-                          <option value="Positive">POSITIVE (Contaminated)</option>
-                          <option value="Negative">NEGATIVE (Safe)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">TDS (&lt;500 mg/L)</label>
-                        <input
-                          type="number"
-                          value={tds}
-                          onChange={(e) => setTds(parseInt(e.target.value) || 0)}
-                          className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">Nitrate (&lt;45 mg/L)</label>
-                        <input
-                          type="number"
-                          value={nitrate}
-                          onChange={(e) => setNitrate(parseFloat(e.target.value) || 0)}
-                          className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">Fluoride (&lt;1.5 mg/L)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={fluoride}
-                          onChange={(e) => setFluoride(parseFloat(e.target.value) || 0)}
-                          className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1">Live BIS Verdict</label>
-                        <div
-                          className={`text-center py-1.5 rounded-lg text-[10px] font-bold uppercase ${
-                            initialVerdict === 'POTABLE_SAFE'
-                              ? 'bg-emerald-950 border border-emerald-600 text-emerald-300'
-                              : initialVerdict === 'REQUIRES_TREATMENT'
-                              ? 'bg-amber-950 border border-amber-600 text-amber-300'
-                              : 'bg-rose-950 border border-rose-600 text-rose-300'
-                          }`}
-                        >
-                          {initialVerdict.replace('_', ' ')}
-                        </div>
-                      </div>
-                    </div>
-
-                    {violations.length > 0 && (
-                      <div className="mt-3 p-3 bg-rose-950/30 border border-rose-800/50 rounded-lg text-[11px] text-rose-300 space-y-1">
-                        <span className="font-bold block">BIS 10500 Non-Compliance Flags:</span>
-                        {violations.map((v, i) => (
-                          <div key={i} className="flex items-center gap-1.5">
-                            <span className="text-rose-400">•</span>
-                            <span>{v}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                <form onSubmit={handleResolveSubmit} className="space-y-4">
+                  {/* Step Tabs for Field Worker */}
+                  <div className="flex items-center gap-1 bg-[#0d1017] p-1 rounded-lg border border-[#1e2430] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActiveWorkerTab('ftk_test')}
+                      className={`flex-1 py-1.5 rounded-md font-semibold transition-all ${
+                        activeWorkerTab === 'ftk_test'
+                          ? 'bg-amber-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      1. Field Chemical FTK Test
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveWorkerTab('remedy')}
+                      className={`flex-1 py-1.5 rounded-md font-semibold transition-all ${
+                        activeWorkerTab === 'remedy'
+                          ? 'bg-amber-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      2. Corrective Remediation & Re-Test
+                    </button>
                   </div>
 
-                  {/* Section 2: Remediation & Post-Repair Re-Test */}
-                  <div className="space-y-3 bg-[#0d1017] p-4 rounded-lg border border-[#1e2430]">
-                    <h4 className="font-bold text-white text-sm">
-                      Corrective Maintenance Performed
-                    </h4>
+                  {/* Section 1: Chemical Vials & Inputs */}
+                  {activeWorkerTab === 'ftk_test' && (
+                    <div className="space-y-4 animate-fade-in">
+                      {/* Vials Header */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <FlaskConical className="w-4 h-4 text-sky-400" />
+                          <h4 className="font-bold text-white text-sm">
+                            Colorimetric FTK Reagent Vials (BIS 10500 : 2012)
+                          </h4>
+                        </div>
+                        <span className="text-[11px] font-mono text-slate-400">Chemical Color Analysis</span>
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-2">
-                        Remediation Action Type:
-                      </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {[
-                          { id: 'shock_chlorination', label: 'Shock Chlorination / Bleach' },
-                          { id: 'pipeline_repair', label: 'Pipe Joint Welding & Patch' },
-                          { id: 'pump_replacement', label: 'Pump Valve Replacement' },
-                          { id: 'valve_servicing', label: 'Flush & De-silting Service' },
-                          { id: 'source_isolation', label: 'Source Advisory Isolation' },
-                        ].map((cat) => (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            onClick={() => setRemedyType(cat.id as any)}
-                            className={`p-2.5 rounded-lg text-xs font-semibold border text-left transition-all ${
-                              remedyType === cat.id
-                                ? 'bg-amber-950/80 border-amber-400 text-amber-300'
-                                : 'bg-[#12161f] border-[#1e2430] text-slate-400 hover:border-[#2e3748]'
+                      {/* Interactive Vials Visualization */}
+                      <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-4 grid grid-cols-3 gap-4 text-center">
+                        {/* pH Tube */}
+                        <div className="flex flex-col items-center">
+                          <div className="test-tube mb-2">
+                            <div
+                              className="test-tube-fluid"
+                              style={{
+                                height: '75%',
+                                backgroundColor: getPhColor(ph),
+                              }}
+                            >
+                              <div
+                                className="test-tube-meniscus"
+                                style={{ backgroundColor: getPhColor(ph) }}
+                              ></div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-400">pH VIAL</span>
+                          <span className="text-xs font-mono font-bold text-white mt-0.5">{ph}</span>
+                        </div>
+
+                        {/* Chlorine Tube */}
+                        <div className="flex flex-col items-center">
+                          <div className="test-tube mb-2">
+                            <div
+                              className="test-tube-fluid"
+                              style={{
+                                height: chlorine > 0 ? '70%' : '15%',
+                                backgroundColor: getChlorineColor(chlorine),
+                              }}
+                            >
+                              <div
+                                className="test-tube-meniscus"
+                                style={{ backgroundColor: getChlorineColor(chlorine) }}
+                              ></div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-400">CHLORINE</span>
+                          <span className="text-xs font-mono font-bold text-white mt-0.5">{chlorine} mg/L</span>
+                        </div>
+
+                        {/* Coliform H2S Tube */}
+                        <div className="flex flex-col items-center">
+                          <div className="test-tube mb-2">
+                            <div
+                              className="test-tube-fluid"
+                              style={{
+                                height: '80%',
+                                backgroundColor: getColiformColor(coliform),
+                              }}
+                            >
+                              <div
+                                className="test-tube-meniscus"
+                                style={{ backgroundColor: getColiformColor(coliform) }}
+                              ></div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-400">H2S BACTERIA</span>
+                          <span
+                            className={`text-xs font-mono font-bold mt-0.5 ${
+                              coliform === 'Positive' ? 'text-rose-400' : 'text-emerald-400'
                             }`}
                           >
-                            {cat.label}
-                          </button>
-                        ))}
+                            {coliform}
+                          </span>
+                        </div>
                       </div>
-                    </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">
-                        Maintenance Notes:
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={actionNotes}
-                        onChange={(e) => setActionNotes(e.target.value)}
-                        className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg p-2.5 text-xs text-white focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
-
-                    {/* Post-Repair Chemical Values */}
-                    <div className="pt-2 border-t border-[#1e2430]">
-                      <label className="block text-xs font-bold text-emerald-400 mb-2">
-                        Post-Repair FTK Re-Test (Must Validate Potability):
-                      </label>
-                      <div className="grid grid-cols-4 gap-2 text-xs font-mono">
+                      {/* Numeric Parameter Inputs */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#0d1017] p-3 rounded-lg border border-[#1e2430] font-mono text-xs">
                         <div>
-                          <span className="text-[10px] text-slate-400 block mb-0.5">Post pH</span>
+                          <label className="block text-[10px] text-slate-400 mb-1">pH (6.5 - 8.5)</label>
                           <input
                             type="number"
                             step="0.1"
-                            value={postPh}
-                            onChange={(e) => setPostPh(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none"
+                            min="0"
+                            max="14"
+                            value={ph}
+                            onChange={(e) => setPh(parseFloat(e.target.value) || 0)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
                           />
                         </div>
+
                         <div>
-                          <span className="text-[10px] text-slate-400 block mb-0.5">Post Turbidity</span>
+                          <label className="block text-[10px] text-slate-400 mb-1">Turbidity (&lt;5 NTU)</label>
                           <input
                             type="number"
                             step="0.1"
-                            value={postTurbidity}
-                            onChange={(e) => setPostTurbidity(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none"
+                            min="0"
+                            value={turbidity}
+                            onChange={(e) => setTurbidity(parseFloat(e.target.value) || 0)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
                           />
                         </div>
+
                         <div>
-                          <span className="text-[10px] text-slate-400 block mb-0.5">Post Chlorine</span>
+                          <label className="block text-[10px] text-slate-400 mb-1">Free Cl (&gt;0.2 mg/L)</label>
                           <input
                             type="number"
                             step="0.05"
-                            value={postChlorine}
-                            onChange={(e) => setPostChlorine(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none"
+                            min="0"
+                            value={chlorine}
+                            onChange={(e) => setChlorine(parseFloat(e.target.value) || 0)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
                           />
                         </div>
+
                         <div>
-                          <span className="text-[10px] text-slate-400 block mb-0.5">Post Coliform</span>
+                          <label className="block text-[10px] text-slate-400 mb-1">Coliform H2S Vial</label>
                           <select
-                            value={postColiform}
-                            onChange={(e) => setPostColiform(e.target.value as any)}
-                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-emerald-400 font-bold focus:border-emerald-500 focus:outline-none"
+                            value={coliform}
+                            onChange={(e) => setColiform(e.target.value as any)}
+                            className={`w-full rounded-lg px-2 py-1.5 font-bold ${
+                              coliform === 'Positive'
+                                ? 'bg-rose-950 border border-rose-600 text-rose-300'
+                                : 'bg-emerald-950 border border-emerald-600 text-emerald-300'
+                            }`}
                           >
+                            <option value="Positive">POSITIVE (Contaminated)</option>
                             <option value="Negative">NEGATIVE (Safe)</option>
-                            <option value="Positive">POSITIVE</option>
                           </select>
                         </div>
+
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">TDS (&lt;500 mg/L)</label>
+                          <input
+                            type="number"
+                            value={tds}
+                            onChange={(e) => setTds(parseInt(e.target.value) || 0)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Nitrate (&lt;45 mg/L)</label>
+                          <input
+                            type="number"
+                            value={nitrate}
+                            onChange={(e) => setNitrate(parseFloat(e.target.value) || 0)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Fluoride (&lt;1.5 mg/L)</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={fluoride}
+                            onChange={(e) => setFluoride(parseFloat(e.target.value) || 0)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2.5 py-1.5 text-white focus:border-sky-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Live BIS Verdict</label>
+                          <div
+                            className={`text-center py-1.5 rounded-lg text-[10px] font-bold uppercase ${
+                              initialVerdict === 'POTABLE_SAFE'
+                                ? 'bg-emerald-950 border border-emerald-600 text-emerald-300'
+                                : initialVerdict === 'REQUIRES_TREATMENT'
+                                ? 'bg-amber-950 border border-amber-600 text-amber-300'
+                                : 'bg-rose-950 border border-rose-600 text-rose-300'
+                            }`}
+                          >
+                            {initialVerdict.replace('_', ' ')}
+                          </div>
+                        </div>
+                      </div>
+
+                      {violations.length > 0 && (
+                        <div className="p-3 bg-rose-950/30 border border-rose-800/50 rounded-lg text-[11px] text-rose-300 space-y-1">
+                          <span className="font-bold block">BIS 10500 Non-Compliance Flags:</span>
+                          {violations.map((v, i) => (
+                            <div key={i} className="flex items-center gap-1.5">
+                              <span className="text-rose-400">•</span>
+                              <span>{v}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex justify-end pt-2 border-t border-[#1e2430]">
+                        <button
+                          type="button"
+                          onClick={() => setActiveWorkerTab('remedy')}
+                          className="btn-minimal px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                        >
+                          <span>Next: Remediation & Chlorination</span>
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="btn-minimal w-full py-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
-                  >
-                    {isSubmitting ? (
-                      <span>Transmitting FTK Certification to District Authority...</span>
-                    ) : (
-                      <>
-                        <FileCheck2 className="w-4 h-4" />
-                        <span>Submit Field FTK & Request Certified Resolution Sign-Off</span>
-                      </>
-                    )}
-                  </button>
+                  {/* Section 2: Remediation & Post-Repair Re-Test */}
+                  {activeWorkerTab === 'remedy' && (
+                    <div className="space-y-4 animate-fade-in">
+                      <div className="space-y-3 bg-[#0d1017] p-4 rounded-lg border border-[#1e2430]">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-bold text-white text-sm">
+                            Corrective Maintenance Performed
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => setIsDosingModalOpen(true)}
+                            className="text-xs text-amber-400 hover:underline flex items-center gap-1 font-mono"
+                          >
+                            <Calculator className="w-3.5 h-3.5" />
+                            <span>Dosing Calculator</span>
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-300 mb-2">
+                            Remediation Action Type:
+                          </label>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {[
+                              { id: 'shock_chlorination', label: 'Shock Chlorination / Bleach' },
+                              { id: 'pipeline_repair', label: 'Pipe Joint Welding & Patch' },
+                              { id: 'pump_replacement', label: 'Pump Valve Replacement' },
+                              { id: 'valve_servicing', label: 'Flush & De-silting Service' },
+                              { id: 'source_isolation', label: 'Source Advisory Isolation' },
+                            ].map((cat) => (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => setRemedyType(cat.id as any)}
+                                className={`p-2.5 rounded-lg text-xs font-semibold border text-left transition-all ${
+                                  remedyType === cat.id
+                                    ? 'bg-amber-950/80 border-amber-400 text-amber-300'
+                                    : 'bg-[#12161f] border-[#1e2430] text-slate-400 hover:border-[#2e3748]'
+                                }`}
+                              >
+                                {cat.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-1">
+                            Maintenance Notes:
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={actionNotes}
+                            onChange={(e) => setActionNotes(e.target.value)}
+                            className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg p-2.5 text-xs text-white focus:border-amber-500 focus:outline-none"
+                          />
+                        </div>
+
+                        {/* Post-Repair Chemical Values */}
+                        <div className="pt-2 border-t border-[#1e2430]">
+                          <label className="block text-xs font-bold text-emerald-400 mb-2">
+                            Post-Repair FTK Re-Test (Must Validate Potability):
+                          </label>
+                          <div className="grid grid-cols-4 gap-2 text-xs font-mono">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block mb-0.5">Post pH</span>
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={postPh}
+                                onChange={(e) => setPostPh(parseFloat(e.target.value) || 0)}
+                                className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400 block mb-0.5">Post Turbidity</span>
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={postTurbidity}
+                                onChange={(e) => setPostTurbidity(parseFloat(e.target.value) || 0)}
+                                className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400 block mb-0.5">Post Chlorine</span>
+                              <input
+                                type="number"
+                                step="0.05"
+                                value={postChlorine}
+                                onChange={(e) => setPostChlorine(parseFloat(e.target.value) || 0)}
+                                className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400 block mb-0.5">Post Coliform</span>
+                              <select
+                                value={postColiform}
+                                onChange={(e) => setPostColiform(e.target.value as any)}
+                                className="w-full bg-[#12161f] border border-[#1e2430] rounded-lg px-2 py-1 text-emerald-400 font-bold focus:border-emerald-500 focus:outline-none"
+                              >
+                                <option value="Negative">NEGATIVE (Safe)</option>
+                                <option value="Positive">POSITIVE</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-[#1e2430]">
+                        <button
+                          type="button"
+                          onClick={() => setActiveWorkerTab('ftk_test')}
+                          className="btn-minimal px-4 py-3 bg-[#0d1017] border border-[#1e2430] hover:border-[#2e3748] text-slate-300 text-xs font-semibold"
+                        >
+                          <span>← Back to FTK</span>
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="btn-minimal flex-1 py-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+                        >
+                          {isSubmitting ? (
+                            <span>Transmitting FTK Certification to District Authority...</span>
+                          ) : (
+                            <>
+                              <FileCheck2 className="w-4 h-4" />
+                              <span>Submit Field FTK & Request Sign-Off</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </form>
               )}
             </div>
@@ -681,6 +731,63 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
           )}
         </div>
       </div>
+
+      {/* MODAL: Chlorination Dosing Calculator */}
+      {isDosingModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+          <div className="bg-[#12161f] border border-[#1e2430] rounded-lg w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#1e2430] pb-2.5">
+              <div className="flex items-center gap-2">
+                <Calculator className="w-4 h-4 text-amber-400" />
+                <h4 className="font-bold text-xs text-white uppercase tracking-wider">
+                  Chlorination Dosing Calculator
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDosingModalOpen(false)}
+                className="text-slate-400 hover:text-white p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  Reservoir / Well Capacity (Liters)
+                </label>
+                <input
+                  type="number"
+                  step="1000"
+                  value={tankCapacityLiters}
+                  onChange={(e) => setTankCapacityLiters(parseInt(e.target.value) || 0)}
+                  className="w-full bg-[#0d1017] border border-[#1e2430] rounded-lg px-3 py-2 text-xs text-white font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="bg-[#0d1017] border border-[#1e2430] rounded-lg p-3 flex items-center justify-between">
+                <span className="text-slate-400 text-xs">Recommended Bleach (33% Cl):</span>
+                <span className="font-mono font-bold text-base text-amber-400">
+                  {recommendedBleachGrams} grams
+                </span>
+              </div>
+
+              <p className="text-[11px] text-slate-400 italic">
+                *Based on CPHEEO rural drinking water guidelines (10 mg/L shock dose for disinfection).
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setIsDosingModalOpen(false)}
+                className="btn-minimal w-full py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
