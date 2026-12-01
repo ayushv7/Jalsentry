@@ -19,6 +19,8 @@
     color: #17191F;
     font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -34,76 +36,94 @@
   }
 }
 
-/* ─── Coherent Professional Design System ─────────────────────────────── */
+/* ─── Spacing System & Design Primitives ───────────────────────────────────────── */
 
-/* Primary surface panel */
-.panel-flat, .telemetry-panel {
+/* Surface panels with subtle tonal separation and minimal shadow */
+.surface-card {
   background-color: #FFFFFF;
-  border: 1px solid #E6E8ED;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(230, 232, 237, 0.7);
+}
+
+.surface-subtle {
+  background-color: #F1F3F7;
   border-radius: 0.5rem;
 }
 
-/* Elevated panel (modals, dropdowns) */
-.panel-elevated {
-  background-color: #FFFFFF;
-  border: 1px solid #E6E8ED;
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
-}
-
-/* Interactive list row or card */
-.panel-flat-interactive {
-  background-color: #FFFFFF;
-  border: 1px solid #E6E8ED;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.panel-flat-interactive:hover {
-  border-color: #D1D5DB;
-  background-color: #F9FAFB;
+/* Tabular Numerals for Operational Metrics & Data Tables */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Buttons */
-.btn-minimal, .btn-flat {
+.btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.375rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  height: 2.25rem; /* 36px */
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+  border-radius: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: #3157D5;
+  color: #FFFFFF;
   transition: all 0.15s ease;
   cursor: pointer;
 }
-.btn-minimal:disabled, .btn-flat:disabled {
+.btn-primary:hover {
+  background-color: #2545B0;
+}
+.btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.btn-minimal:active:not(:disabled), .btn-flat:active:not(:disabled) {
-  transform: translateY(1px);
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem; /* 36px */
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+  border-radius: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background-color: #F1F3F7;
+  color: #17191F;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+.btn-secondary:hover {
+  background-color: #E6E8ED;
 }
 
-/* Inputs */
+/* Subtle modern inputs */
 .input-flat {
+  height: 2.25rem; /* 36px */
   background-color: #FFFFFF;
   border: 1px solid #E6E8ED;
-  border-radius: 0.375rem;
+  border-radius: 0.625rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.75rem;
   color: #17191F;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .input-flat:focus {
   outline: none;
   border-color: #3157D5;
-  box-shadow: 0 0 0 1px #3157D5;
+  box-shadow: 0 0 0 3px rgba(49, 87, 213, 0.12);
 }
 
-/* Scrollbar */
+/* Micro scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F3F7;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: #D1D5DB;
@@ -117,7 +137,7 @@
 .leaflet-container {
   width: 100%;
   height: 100%;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: #F8F9FB;
 }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
@@ -137,6 +157,7 @@
   from { opacity: 0; transform: scale(0.99); }
   to   { opacity: 1; transform: scale(1); }
 }
+
 .animate-fade-in {
   animation: fadeIn 0.15s ease-out forwards;
 }

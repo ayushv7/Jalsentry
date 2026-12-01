@@ -3,15 +3,60 @@ import {
   CitizenReport,
   IncidentCluster,
   FieldWorker,
-  AnalyticsData,
   FTKTestData,
+  AuthUser,
+  LoginResponse,
+  WorkerRecommendation,
+  EquipmentResource,
+  OperationalEscalation,
+  AnalyticsData,
 } from '../types';
+
+export type { AnalyticsData };
 
 const API_BASE = '/api';
 
-// Offline Queue in LocalStorage
+// Local storage keys
 const OFFLINE_QUEUE_KEY = 'jalsentry_offline_reports_queue';
+const AUTH_TOKEN_KEY = 'jalsentry_auth_token';
+const AUTH_USER_KEY = 'jalsentry_auth_user';
 
+export function getAuthToken(): string | null {
+  return localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function setAuthSession(token: string, user: AuthUser): void {
+  localStorage.setItem(AUTH_TOKEN_KEY, token);
+  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+}
+
+export function getStoredUser(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(AUTH_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAuthSession(): void {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+}
+
+function getHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...extraHeaders,
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+// Offline Queue in LocalStorage
 export function getOfflineQueue(): any[] {
   try {
     const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
@@ -35,9 +80,72 @@ export function clearOfflineQueue(): void {
 }
 
 export const api = {
-  // Sources
-  async getSources(params?: { status?: string; type?: string; panchayat?: string }): Promise<WaterSource[]> {
-    const query = new URLSearchParams(params as Record<string, string>).toString();
+  // ── Authentication ──────────────────────────────────────────────────────────
+  async login(username: string, password: string): Promise<LoginResponse> {
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'Invalid credentials');
+    }
+    setAuthSession(json.token, json.user);
+    return json;
+  },
+
+  async getMe(): Promise<AuthUser | null> {
+    const token = getAuthToken();
+    if (!token) return null;
+    try {
+      const res = await fetch(`${API_BASE}/auth/me`, {
+        headers: getHeaders(),
+      });
+      if (!res.ok) {
+        clearAuthSession();
+        return null;
+      }
+      const json = await res.json();
+      if (json.user) {
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(json.user));
+      }
+      return json.user;
+    } catch {
+      return null;
+    }
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: getHeaders(),
+      });
+    } finally {
+      clearAuthSession();
+    }
+  },
+
+  // ── Water Sources ───────────────────────────────────────────────────────────
+  async getSources(params?: {
+    status?: string;
+    type?: string;
+    panchayat?: string;
+    district?: string;
+    state?: string;
+    verificationStatus?: string;
+    bbox?: string;
+  }): Promise<WaterSource[]> {
+    const cleanParams: Record<string, string> = {};
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== 'all') {
+          cleanParams[k] = String(v);
+        }
+      });
+    }
+    const query = new URLSearchParams(cleanParams).toString();
     const res = await fetch(`${API_BASE}/sources${query ? `?${query}` : ''}`);
     const json = await res.json();
     return json.data;
@@ -53,7 +161,7 @@ export const api = {
   async createSource(data: Partial<WaterSource>): Promise<WaterSource> {
     const res = await fetch(`${API_BASE}/sources`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -61,9 +169,26 @@ export const api = {
     return json.data;
   },
 
-  // Citizen Reports
-  async getReports(): Promise<CitizenReport[]> {
-    const res = await fetch(`${API_BASE}/reports`);
+  // ── Citizen Reports ─────────────────────────────────────────────────────────
+  async getReports(params?: {
+    sourceId?: string;
+    status?: string;
+    severity?: string;
+    panchayat?: string;
+    startDate?: string;
+    endDate?: string;
+    unverifiedOnly?: boolean;
+  }): Promise<CitizenReport[]> {
+    const cleanParams: Record<string, string> = {};
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== 'all') {
+          cleanParams[k] = String(v);
+        }
+      });
+    }
+    const query = new URLSearchParams(cleanParams).toString();
+    const res = await fetch(`${API_BASE}/reports${query ? `?${query}` : ''}`);
     const json = await res.json();
     return json.data;
   },
@@ -109,9 +234,26 @@ export const api = {
     return json;
   },
 
-  // Clusters
-  async getClusters(): Promise<IncidentCluster[]> {
-    const res = await fetch(`${API_BASE}/clusters`);
+  // ── Incident Clusters & Work Orders ─────────────────────────────────────────
+  async getClusters(params?: {
+    status?: string;
+    riskLevel?: string;
+    sourceType?: string;
+    panchayat?: string;
+    radiusMeters?: number;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<IncidentCluster[]> {
+    const cleanParams: Record<string, string> = {};
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== 'all') {
+          cleanParams[k] = String(v);
+        }
+      });
+    }
+    const query = new URLSearchParams(cleanParams).toString();
+    const res = await fetch(`${API_BASE}/clusters${query ? `?${query}` : ''}`);
     const json = await res.json();
     return json.data;
   },
@@ -128,11 +270,33 @@ export const api = {
   async assignCluster(clusterId: string, workerId: string): Promise<IncidentCluster> {
     const res = await fetch(`${API_BASE}/clusters/${clusterId}/assign`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getHeaders(),
       body: JSON.stringify({ workerId }),
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.message || 'Failed to assign worker');
+    if (!res.ok) throw new Error(json.message || json.error || 'Failed to assign worker');
+    return json.data;
+  },
+
+  async acknowledgeCluster(clusterId: string, workerId: string): Promise<IncidentCluster> {
+    const res = await fetch(`${API_BASE}/clusters/${clusterId}/acknowledge`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ workerId }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || json.error || 'Failed to acknowledge work order');
+    return json.data;
+  },
+
+  async startClusterProgress(clusterId: string, workerId: string): Promise<IncidentCluster> {
+    const res = await fetch(`${API_BASE}/clusters/${clusterId}/start-progress`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ workerId }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || json.error || 'Failed to start progress');
     return json.data;
   },
 
@@ -151,33 +315,91 @@ export const api = {
   ): Promise<IncidentCluster> {
     const res = await fetch(`${API_BASE}/clusters/${clusterId}/resolve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.message || 'Failed to submit field resolution');
+    if (!res.ok) throw new Error(json.message || json.error || 'Failed to submit field resolution');
     return json.data;
   },
 
   async verifyAndCloseCluster(clusterId: string, approvedBy?: string): Promise<IncidentCluster> {
     const res = await fetch(`${API_BASE}/clusters/${clusterId}/verify-close`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getHeaders(),
       body: JSON.stringify({ approvedBy }),
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.message || 'Failed to verify and close incident');
+    if (!res.ok) throw new Error(json.message || json.error || 'Failed to verify and close incident');
     return json.data;
   },
 
-  // Workers
+  // ── Authoritative Field Personnel CRUD ──────────────────────────────────────
   async getWorkers(): Promise<FieldWorker[]> {
     const res = await fetch(`${API_BASE}/workers`);
     const json = await res.json();
     return json.data;
   },
 
-  // Authority Analytics & Demo Tools
+  async getWorkerById(id: string): Promise<FieldWorker> {
+    const res = await fetch(`${API_BASE}/workers/${id}`);
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Worker not found');
+    return json.data;
+  },
+
+  async createWorker(data: Partial<FieldWorker>): Promise<FieldWorker> {
+    const res = await fetch(`${API_BASE}/workers`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to create worker');
+    return json.data;
+  },
+
+  async updateWorker(id: string, updates: Partial<FieldWorker>): Promise<FieldWorker> {
+    const res = await fetch(`${API_BASE}/workers/${id}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(updates),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to update worker profile');
+    return json.data;
+  },
+
+  async deleteWorker(id: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/workers/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to delete worker');
+  },
+
+  // ── Operational Intelligence & Resources ────────────────────────────────────
+  async getWorkerRecommendations(clusterId: string): Promise<WorkerRecommendation[]> {
+    const res = await fetch(`${API_BASE}/intelligence/recommend-worker/${clusterId}`);
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to compute recommendations');
+    return json.recommendations;
+  },
+
+  async getResources(): Promise<EquipmentResource[]> {
+    const res = await fetch(`${API_BASE}/intelligence/resources`);
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async getEscalations(): Promise<OperationalEscalation[]> {
+    const res = await fetch(`${API_BASE}/intelligence/escalations`);
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  // ── Authority Analytics & Demo Tools ────────────────────────────────────────
   async getAnalytics(): Promise<AnalyticsData> {
     const res = await fetch(`${API_BASE}/authority/analytics`);
     const json = await res.json();
@@ -185,7 +407,9 @@ export const api = {
   },
 
   async resetDemoData(): Promise<void> {
-    await fetch(`${API_BASE}/authority/reset-demo`, { method: 'POST' });
+    await fetch(`${API_BASE}/authority/reset-demo`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
   },
 };
-
