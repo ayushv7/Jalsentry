@@ -5,24 +5,33 @@ import {
   FieldWorker,
   AnalyticsData,
   CitizenReport,
+  AuthUser,
 } from './types';
 import {
   api,
   getOfflineQueue,
   clearOfflineQueue,
+  getStoredUser,
 } from './services/api';
 import { Header, ActivePersona, Language } from './components/Header';
 import { CitizenPortal } from './components/CitizenPortal';
 import { FieldWorkerPortal } from './components/FieldWorkerPortal';
 import { AuthorityDashboard } from './components/AuthorityDashboard';
-import { WifiOff, RefreshCw } from 'lucide-react';
+import { LoginPage } from './components/LoginPage';
+import { WifiOff, RefreshCw, ShieldAlert, Lock } from 'lucide-react';
+import { useToast } from './components/Toast';
 
 export function App() {
+  const toast = useToast();
   const [activePersona, setActivePersona] = useState<ActivePersona>('authority');
   const [language, setLanguage] = useState<Language>('en');
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [offlineQueueCount, setOfflineQueueCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+
+  // Authentication State
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(getStoredUser());
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
 
   // Platform Data
   const [sources, setSources] = useState<WaterSource[]>([]);
@@ -30,6 +39,27 @@ export function App() {
   const [workers, setWorkers] = useState<FieldWorker[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+
+  // Verify and refresh user session on mount
+  useEffect(() => {
+    const checkSession = async () => {
+      const user = await api.getMe();
+      if (user) {
+        setCurrentUser(user);
+      } else {
+        // If no active session, seed demo session as Admin for effortless SIH review, or leave as stored
+        if (!getStoredUser()) {
+          try {
+            const res = await api.login('admin@jalsentry.gov.in', 'admin123');
+            setCurrentUser(res.user);
+          } catch {
+            // offline or cold start
+          }
+        }
+      }
+    };
+    checkSession();
+  }, []);
 
   const loadData = async () => {
     try {
@@ -71,20 +101,29 @@ export function App() {
       const res = await api.syncOfflineQueue();
       setOfflineQueueCount(0);
       await loadData();
-      alert(`Synchronized ${res.count} offline incident report(s) successfully!`);
+      toast.success(`Synchronized ${res.count} offline incident report(s) successfully!`, 'Offline Sync Complete');
     } catch (err: any) {
-      alert(`Offline sync failed: ${err.message}`);
+      toast.error(err.message || 'Offline sync failed', 'Sync Error');
     } finally {
       setIsSyncing(false);
     }
   };
 
   const handleResetDemo = async () => {
-    if (window.confirm('Reset all JalSentry water points, reports, and FTK test logs to clean initial demo state?')) {
+    const shouldReset = await toast.confirm({
+      title: 'Reset Demo Environment?',
+      message: 'This will restore all JalSentry water assets, citizen reports, FTK chemical test logs, and audit trails to the clean initial demo state.',
+      confirmLabel: 'Reset All Data',
+      cancelLabel: 'Keep Current Data',
+      isDestructive: true,
+    });
+
+    if (shouldReset) {
       await api.resetDemoData();
       clearOfflineQueue();
       setOfflineQueueCount(0);
       await loadData();
+      toast.info('Platform state restored to clean initial SIH demo parameters.', 'Demo Reset');
     }
   };
 
@@ -99,12 +138,62 @@ export function App() {
     }
   };
 
+  // Auth Handlers
+  const handleLoginSuccess = (user: AuthUser) => {
+    setCurrentUser(user);
+    setIsLoginModalOpen(false);
+    toast.success(`Signed in as ${user.name} (${user.role.replace('_', ' ')})`, 'Welcome to JalSentry');
+    
+    // Redirect based on role
+    if (user.role === 'admin') {
+      setActivePersona('authority');
+    } else if (user.role === 'field_inspector' || user.role === 'field_worker') {
+      setActivePersona('field_worker');
+    } else {
+      setActivePersona('citizen');
+    }
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setCurrentUser(null);
+    toast.info('Signed out. Restricted views locked.', 'Session Ended');
+    setActivePersona('citizen');
+  };
+
+  const handlePersonaSelect = (persona: ActivePersona) => {
+    if (persona === 'login') {
+      setIsLoginModalOpen(true);
+      return;
+    }
+
+    // Role-based protection check
+    if (persona === 'authority' && currentUser?.role !== 'admin') {
+      toast.warning('District Authority Command Center requires Administrator authentication.', 'Access Restricted');
+      setIsLoginModalOpen(true);
+      return;
+    }
+
+    if (
+      persona === 'field_worker' &&
+      currentUser?.role !== 'field_worker' &&
+      currentUser?.role !== 'field_inspector' &&
+      currentUser?.role !== 'admin'
+    ) {
+      toast.warning('Field Inspector FTK Lab requires authorized credentials.', 'Access Restricted');
+      setIsLoginModalOpen(true);
+      return;
+    }
+
+    setActivePersona(persona);
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F9FB] text-[#17191F] flex flex-col font-sans selection:bg-[#3157D5] selection:text-white">
       {/* Header */}
       <Header
         activePersona={activePersona}
-        onSelectPersona={setActivePersona}
+        onSelectPersona={handlePersonaSelect}
         isOffline={isOffline}
         onToggleOffline={handleToggleOffline}
         offlineQueueCount={offlineQueueCount}
@@ -113,6 +202,9 @@ export function App() {
         isSyncing={isSyncing}
         language={language}
         onToggleLanguage={handleToggleLanguage}
+        currentUser={currentUser}
+        onOpenLogin={() => setIsLoginModalOpen(true)}
+        onLogout={handleLogout}
       />
 
       {/* Offline Mode Banner */}
@@ -151,6 +243,7 @@ export function App() {
                 sources={sources}
                 onIncidentUpdated={loadData}
                 isOffline={isOffline}
+                currentUserWorkerId={currentUser?.workerId}
               />
             )}
 
@@ -170,6 +263,21 @@ export function App() {
           </>
         )}
       </main>
+
+      {/* Dedicated Login View / Modal */}
+      {isLoginModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="w-full max-w-lg my-8">
+            <LoginPage
+              onLoginSuccess={handleLoginSuccess}
+              onContinueAsCitizen={() => {
+                setIsLoginModalOpen(false);
+                setActivePersona('citizen');
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Professional Footer */}
       <footer className="border-t border-[#E6E8ED] bg-white py-5 text-xs text-[#687080]">
