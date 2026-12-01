@@ -4,19 +4,48 @@ import { CitizenReportSchema, BatchOfflineSyncSchema } from '../validation';
 
 const router = Router();
 
-// GET all reports
+// GET all reports (with operational & date filtering)
 router.get('/', (req: Request, res: Response) => {
-  const { sourceId, status, severity } = req.query;
+  const { sourceId, status, severity, panchayat, startDate, endDate, unverifiedOnly } = req.query;
   let reports = db.getReports();
 
-  if (sourceId) {
+  // Validate coordinates
+  reports = reports.filter((r) => {
+    const lat = r.location?.latitude;
+    const lng = r.location?.longitude;
+    return typeof lat === 'number' && typeof lng === 'number' && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  });
+
+  if (sourceId && sourceId !== 'all') {
     reports = reports.filter((r) => r.sourceId?.toUpperCase() === String(sourceId).toUpperCase());
   }
-  if (status) {
+  if (status && status !== 'all') {
     reports = reports.filter((r) => r.status === status);
   }
-  if (severity) {
+  if (severity && severity !== 'all') {
     reports = reports.filter((r) => r.severity === severity);
+  }
+  if (panchayat && panchayat !== 'all') {
+    const panchayatStr = String(panchayat).toLowerCase();
+    reports = reports.filter((r) => {
+      const addr = (r.location.address || '').toLowerCase();
+      return addr.includes(panchayatStr);
+    });
+  }
+  if (startDate) {
+    const start = new Date(String(startDate)).getTime();
+    if (!isNaN(start)) {
+      reports = reports.filter((r) => new Date(r.reportedAt).getTime() >= start);
+    }
+  }
+  if (endDate) {
+    const end = new Date(String(endDate)).getTime();
+    if (!isNaN(end)) {
+      reports = reports.filter((r) => new Date(r.reportedAt).getTime() <= end);
+    }
+  }
+  if (unverifiedOnly === 'true' || unverifiedOnly === '1') {
+    reports = reports.filter((r) => r.status === 'submitted' || r.status === 'identified');
   }
 
   res.json({ success: true, count: reports.length, data: reports });
@@ -51,7 +80,7 @@ router.post('/', (req: Request, res: Response) => {
     return;
   }
 
-  const { report, cluster, isNewCluster } = db.createCitizenReport(parseResult.data);
+  const { report, cluster, isNewCluster, isPotentialDuplicate } = db.createCitizenReport(parseResult.data);
 
   res.status(201).json({
     success: true,
@@ -62,6 +91,7 @@ router.post('/', (req: Request, res: Response) => {
       report,
       cluster,
       isNewCluster,
+      isPotentialDuplicate: !!isPotentialDuplicate,
     },
   });
 });

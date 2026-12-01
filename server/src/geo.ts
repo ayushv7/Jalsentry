@@ -35,6 +35,18 @@ export function calculateDistanceMeters(a: LatLng, b: LatLng): number {
   return Math.round(EARTH_RADIUS_METERS * c);
 }
 
+export function haversineDistanceMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  return calculateDistanceMeters(
+    { latitude: lat1, longitude: lon1 },
+    { latitude: lat2, longitude: lon2 }
+  );
+}
+
 /**
  * PostGIS ST_DWithin emulator:
  * Returns true if two spatial points are within `radiusMeters` of each other.
@@ -62,9 +74,5 @@ export function findNearestWaterSource<T extends { location: LatLng }>(
     }
   }
 
-  if (closest) {
-    return { source: closest, distanceMeters: minDistance };
-  }
-  return null;
+  return closest ? { source: closest, distanceMeters: minDistance } : null;
 }
-

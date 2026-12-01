@@ -1,6 +1,23 @@
-import { WaterSource, CitizenReport, IncidentCluster, FieldWorker, FTKTestData } from './types';
+import fs from 'fs';
+import path from 'path';
+import {
+  WaterSource,
+  CitizenReport,
+  IncidentCluster,
+  FieldWorker,
+  FTKTestData,
+  EquipmentResource,
+  OperationalEscalation,
+  ClusterStatus,
+} from './types';
 import { calculateDistanceMeters, findNearestWaterSource, st_dwithin } from './geo';
-import { calculateIncidentRisk, evaluateFTKResults } from './scoring';
+import { evaluateFTKResults } from './scoring';
+import {
+  calculateDetailedIncidentSeverity,
+  canTransitionCluster,
+  checkClusterEscalations,
+} from './intelligence';
+import { UserAccount, SEED_USERS } from './auth';
 
 // Seed Water Sources
 const SEED_SOURCES: WaterSource[] = [
@@ -11,7 +28,7 @@ const SEED_SOURCES: WaterSource[] = [
     status: 'under_inspection',
     location: {
       latitude: 28.6139,
-      longitude: 77.2090,
+      longitude: 77.209,
       address: 'Near Primary School, Khera Kalan, Ward 3',
       gramPanchayat: 'Khera Kalan',
       ward: 'Ward 03',
@@ -159,43 +176,43 @@ const SEED_SOURCES: WaterSource[] = [
       compliance: 'ALERT',
     },
     totalIncidentsCount: 4,
-    createdAt: '2023-09-01T12:00:00Z',
-    updatedAt: '2026-11-09T10:00:00Z',
+    createdAt: '2023-12-05T08:30:00Z',
+    updatedAt: '2026-11-09T09:15:00Z',
   },
   {
-    id: 'JS-DEL-0419',
-    name: 'Primary Health Center Drinking Fountain',
+    id: 'JS-RAJ-3319',
+    name: 'Primary Health Center Tap Connection',
     type: 'school_tap',
     status: 'safe',
     location: {
-      latitude: 28.6250,
-      longitude: 77.2150,
-      address: 'OPD Compound, PHC Narela Extension',
-      gramPanchayat: 'Narela Rural',
-      ward: 'Ward 08',
-      block: 'Narela',
-      district: 'North Delhi',
-      state: 'Delhi',
+      latitude: 26.9205,
+      longitude: 75.792,
+      address: 'Outpatient Ward, PHC Bagru Rural',
+      gramPanchayat: 'Bagru Rural',
+      ward: 'Ward 04',
+      block: 'Sanganer',
+      district: 'Jaipur',
+      state: 'Rajasthan',
     },
     vulnerableFacility: 'primary_health_center',
-    qrPayload: 'https://jalsentry.gov.in/source/JS-DEL-0419',
-    installedYear: 2023,
-    populationServed: 950,
+    qrPayload: 'https://jalsentry.gov.in/source/JS-RAJ-3319',
+    installedYear: 2024,
+    populationServed: 1800,
     lastTestedDate: '2026-11-07',
     lastFTKResult: {
       ph: 7.3,
-      turbidity: 0.9,
-      residualChlorine: 0.6,
+      turbidity: 0.6,
+      residualChlorine: 0.45,
       coliform: 'Negative',
       compliance: 'SAFE',
     },
-    totalIncidentsCount: 0,
-    createdAt: '2024-04-01T08:30:00Z',
-    updatedAt: '2026-11-07T11:00:00Z',
-  }
+    totalIncidentsCount: 1,
+    createdAt: '2024-04-01T10:00:00Z',
+    updatedAt: '2026-11-07T11:45:00Z',
+  },
 ];
 
-// Seed Field Workers
+// Seed Authoritative Field Personnel with explicit skills and coordinates
 const SEED_WORKERS: FieldWorker[] = [
   {
     id: 'FW-101',
@@ -203,8 +220,16 @@ const SEED_WORKERS: FieldWorker[] = [
     role: 'Jal Sahayak (Field Technician)',
     phone: '+91 98765 43210',
     panchayat: 'Khera Kalan & Alipur Block',
+    skills: ['pipeline_repair', 'pump_replacement', 'chlorination'],
+    status: 'busy',
+    location: {
+      latitude: 28.6145,
+      longitude: 77.2095,
+      address: 'Near Alipur Water Booster Station, Delhi',
+    },
     activeTasksCount: 1,
     resolvedTasksCount: 28,
+    updatedAt: '2026-11-10T08:00:00Z',
   },
   {
     id: 'FW-102',
@@ -212,8 +237,16 @@ const SEED_WORKERS: FieldWorker[] = [
     role: 'Water Quality Field Inspector (FTK Certified)',
     phone: '+91 94140 12345',
     panchayat: 'Bagru Rural & Sanganer',
+    skills: ['ftk_testing', 'chlorination', 'pipeline_repair'],
+    status: 'busy',
+    location: {
+      latitude: 26.912,
+      longitude: 75.787,
+      address: 'PHED Sub-Division Office, Bagru, Jaipur',
+    },
     activeTasksCount: 1,
     resolvedTasksCount: 42,
+    updatedAt: '2026-11-10T08:00:00Z',
   },
   {
     id: 'FW-103',
@@ -221,9 +254,105 @@ const SEED_WORKERS: FieldWorker[] = [
     role: 'Gram Panchayat Maintenance Assistant',
     phone: '+91 91234 56789',
     panchayat: 'Phanda Kalan, Bhopal',
+    skills: ['electrical_pumps', 'pump_replacement', 'pipeline_repair'],
+    status: 'available',
+    location: {
+      latitude: 23.259,
+      longitude: 77.412,
+      address: 'Panchayat Bhavan, Phanda Kalan, Bhopal',
+    },
     activeTasksCount: 0,
     resolvedTasksCount: 19,
-  }
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
+  {
+    id: 'FW-104',
+    name: 'Anjali Sharma',
+    role: 'Junior Water Quality Chemist',
+    phone: '+91 98220 54321',
+    panchayat: 'Bagru Rural & Sanganer',
+    skills: ['ftk_testing', 'chlorination'],
+    status: 'available',
+    location: {
+      latitude: 26.915,
+      longitude: 75.789,
+      address: 'Community Health Center Lab, Bagru',
+    },
+    activeTasksCount: 0,
+    resolvedTasksCount: 15,
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
+];
+
+// Seed Field Equipment and Emergency Inventory
+const SEED_EQUIPMENT: EquipmentResource[] = [
+  {
+    id: 'EQ-101',
+    name: 'BIS 10500 Digital Colorimetric FTK Lab #1',
+    type: 'ftk_testing_kit',
+    status: 'allocated',
+    panchayat: 'Bagru Rural',
+    location: {
+      latitude: 26.9124,
+      longitude: 75.7873,
+      depotName: 'Bagru Sub-Division Depot',
+    },
+    allocatedToClusterId: 'CLUST-2026-01',
+    allocatedToWorkerId: 'FW-102',
+    updatedAt: '2026-11-10T09:30:00Z',
+  },
+  {
+    id: 'EQ-102',
+    name: 'Mobile Shock Bleaching Dosing Unit (50 kg Cl)',
+    type: 'chlorination_dosing_unit',
+    status: 'available',
+    panchayat: 'Bagru Rural',
+    location: {
+      latitude: 26.914,
+      longitude: 75.785,
+      depotName: 'Bagru Rural Central Depot',
+    },
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
+  {
+    id: 'EQ-103',
+    name: 'High-Pressure Pipe Joint Electrofusion Clamp',
+    type: 'pipeline_welding_clamp',
+    status: 'available',
+    panchayat: 'Alipur Block',
+    location: {
+      latitude: 28.614,
+      longitude: 77.208,
+      depotName: 'North Delhi Emergency Depot',
+    },
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
+  {
+    id: 'EQ-104',
+    name: 'Submersible Sludge Dewatering Pump 5HP',
+    type: 'submersible_dewatering_pump',
+    status: 'available',
+    panchayat: 'Phanda Kalan',
+    location: {
+      latitude: 23.258,
+      longitude: 77.411,
+      depotName: 'Bhopal Rural Depot',
+    },
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
+  {
+    id: 'EQ-105',
+    name: 'Emergency Potable Water Bowzer Tanker (6000L)',
+    type: 'mobile_water_tanker',
+    status: 'available',
+    panchayat: 'Bagru Rural',
+    location: {
+      latitude: 26.916,
+      longitude: 75.783,
+      depotName: 'Jaipur District Water Depot',
+    },
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
 ];
 
 // Seed Initial Incident Clusters
@@ -248,6 +377,11 @@ const SEED_CLUSTERS: IncidentCluster[] = [
     slaDeadline: '2026-11-11T02:30:00Z',
     assignedWorkerId: 'FW-102',
     assignedWorkerName: 'Sunita Meena',
+    timestamps: {
+      detectionTime: '2026-11-10T08:30:00Z',
+      clusteredTime: '2026-11-10T09:15:00Z',
+      assignmentTime: '2026-11-10T09:30:00Z',
+    },
     auditTrail: [
       {
         step: 1,
@@ -283,7 +417,7 @@ const SEED_CLUSTERS: IncidentCluster[] = [
         detail: 'Assigned to Sunita Meena (Water Quality Field Inspector) with mobile notification.',
         timestamp: '2026-11-10T09:30:00Z',
         actor: 'District Water Authority Desk',
-      }
+      },
     ],
   },
   {
@@ -292,49 +426,49 @@ const SEED_CLUSTERS: IncidentCluster[] = [
     sourceName: 'Govt. Primary School Handpump #4',
     center: {
       latitude: 28.6139,
-      longitude: 77.2090,
+      longitude: 77.209,
     },
     reportsCount: 2,
     reportIds: ['REP-2026-201', 'REP-2026-202'],
     issuesSummary: ['discoloration_turbid', 'chemical_taste'],
-    riskScore: 78,
+    riskScore: 68,
     riskLevel: 'HIGH',
     vulnerablePopulationTag: 'school',
     status: 'in_progress',
     slaHours: 24,
-    createdAt: '2026-11-09T14:00:00Z',
-    slaDeadline: '2026-11-10T14:00:00Z',
+    createdAt: '2026-11-10T11:00:00Z',
+    slaDeadline: '2026-11-11T11:00:00Z',
     assignedWorkerId: 'FW-101',
     assignedWorkerName: 'Ramesh Kumar',
+    timestamps: {
+      detectionTime: '2026-11-10T11:00:00Z',
+      clusteredTime: '2026-11-10T11:30:00Z',
+      assignmentTime: '2026-11-10T11:45:00Z',
+      acknowledgementTime: '2026-11-10T12:00:00Z',
+      arrivalOrStartTime: '2026-11-10T12:30:00Z',
+    },
     auditTrail: [
       {
         step: 1,
-        title: 'Report Filed',
-        detail: 'School headmaster reported reddish-brown water from handpump.',
-        timestamp: '2026-11-09T14:00:00Z',
-        actor: 'Citizen (Headmaster Verma)',
+        title: 'School Complaint Lodged',
+        detail: 'Headmaster noted muddy water with chemical taste after weekend pipeline maintenance.',
+        timestamp: '2026-11-10T11:00:00Z',
+        actor: 'Citizen (School Staff)',
       },
       {
         step: 2,
-        title: 'Source Identified',
-        detail: 'Scanned official JalSentry QR Tag on pump handle: JS-DEL-0412.',
-        timestamp: '2026-11-09T14:00:02Z',
-        actor: 'QR Verification Engine',
+        title: 'Cluster Created',
+        detail: 'Clustered 2 complaints within 35m radius.',
+        timestamp: '2026-11-10T11:30:00Z',
+        actor: 'Spatial Deduplication Engine',
       },
       {
         step: 3,
-        title: 'Prioritized (High School Risk)',
-        detail: 'Vulnerable Tag: Primary School (320 children). Risk Score computed: 78/100.',
-        timestamp: '2026-11-09T14:05:00Z',
-        actor: 'Intelligence Risk Engine',
-      },
-      {
-        step: 4,
         title: 'Field Worker Dispatched',
-        detail: 'Assigned to Ramesh Kumar. Worker checked-in on-site with FTK kit.',
-        timestamp: '2026-11-09T15:00:00Z',
-        actor: 'Ramesh Kumar',
-      }
+        detail: 'Assigned to Ramesh Kumar. Worker acknowledged and checked-in on-site with FTK kit.',
+        timestamp: '2026-11-10T11:45:00Z',
+        actor: 'District Water Authority Desk',
+      },
     ],
   },
   {
@@ -347,73 +481,73 @@ const SEED_CLUSTERS: IncidentCluster[] = [
     },
     reportsCount: 1,
     reportIds: ['REP-2026-301'],
-    issuesSummary: ['pump_breakdown', 'discoloration_turbid'],
-    riskScore: 65,
-    riskLevel: 'HIGH',
+    issuesSummary: ['discoloration_turbid'],
+    riskScore: 45,
+    riskLevel: 'MEDIUM',
     vulnerablePopulationTag: 'anganwadi',
     status: 'verified_closed',
-    slaHours: 24,
+    slaHours: 48,
     createdAt: '2026-11-04T10:00:00Z',
-    slaDeadline: '2026-11-05T10:00:00Z',
+    slaDeadline: '2026-11-06T10:00:00Z',
     assignedWorkerId: 'FW-101',
     assignedWorkerName: 'Ramesh Kumar',
-    closedAt: '2026-11-05T14:00:00Z',
     resolution: {
       verifiedByWorkerId: 'FW-101',
       verifiedByWorkerName: 'Ramesh Kumar',
       initialFTK: {
-        ph: 6.2,
+        ph: 7.2,
         turbidity: 5.8,
-        tds: 410,
-        residualChlorine: 0.0,
+        tds: 340,
+        residualChlorine: 0.05,
         coliformH2S: 'Negative',
         nitrate: 22,
-        fluoride: 0.6,
+        fluoride: 0.7,
         overallVerdict: 'REQUIRES_TREATMENT',
-        violations: ['Acidic pH 6.2 (Permissible: 6.5 - 8.5)', 'High Turbidity 5.8 NTU', 'Low Residual Chlorine 0.0 mg/L']
+        violations: ['Turbidity 5.8 NTU exceeds 5.0 NTU limit'],
       },
-      actionTaken: 'Repaired cracked intake seal, replaced corroded strainer, and carried out shock chlorination with sodium hypochlorite.',
-      remedyType: 'shock_chlorination',
+      actionTaken: 'Flushed sediment trap, serviced foot valve, and administered secondary chlorine tablet dosing.',
+      remedyType: 'valve_servicing',
       repairProofPhotoUrl: 'https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=600&auto=format&fit=crop',
       postRepairFTK: {
         ph: 7.4,
         turbidity: 0.8,
-        tds: 380,
+        tds: 310,
         residualChlorine: 0.4,
         coliformH2S: 'Negative',
-        nitrate: 22,
-        fluoride: 0.6,
+        nitrate: 20,
+        fluoride: 0.7,
         overallVerdict: 'POTABLE_SAFE',
-        violations: []
+        violations: [],
       },
       notes: 'Water clear, odorless, and residual chlorine at safe 0.4 ppm. Signed off with Anganwadi worker.',
-      completedAt: '2026-11-05T12:00:00Z'
+      completedAt: '2026-11-05T13:45:00Z',
     },
+    closedAt: '2026-11-05T14:00:00Z',
     auditTrail: [
       { step: 1, title: 'Report Filed', detail: 'Anganwadi worker reported rusty muddy water.', timestamp: '2026-11-04T10:00:00Z', actor: 'Citizen (Geeta Devi)' },
-      { step: 2, title: 'Source Identified', detail: 'JS-UP-2391 scanned via QR Tag.', timestamp: '2026-11-04T10:00:05Z', actor: 'QR Engine' },
+      { step: 2, title: 'Dispatched', detail: 'Dispatched to Ramesh Kumar.', timestamp: '2026-11-04T10:30:00Z', actor: 'Authority Desk' },
       { step: 3, title: 'Inspection & FTK Test', detail: 'Worker completed initial FTK test: Turbidity 5.8 NTU, zero chlorine.', timestamp: '2026-11-05T11:00:00Z', actor: 'Ramesh Kumar' },
-      { step: 4, title: 'Corrective Action Completed', detail: 'Strainer replaced + Shock chlorination applied. Post-test: 0.4 mg/L chlorine, safe.', timestamp: '2026-11-05T12:00:00Z', actor: 'Ramesh Kumar' },
-      { step: 5, title: 'Verified Closure Approved', detail: 'Authority reviewed post-test evidence & closed incident. Notified citizen via SMS.', timestamp: '2026-11-05T14:00:00Z', actor: 'Executive Engineer (District)' }
-    ]
-  }
+      { step: 4, title: 'Remediation Executed', detail: 'Flushed sediment trap and shock dosed with chlorine.', timestamp: '2026-11-05T13:45:00Z', actor: 'Ramesh Kumar' },
+      { step: 5, title: 'Verified Closure Approved', detail: 'Authority reviewed post-test evidence & closed incident. Notified citizen via SMS.', timestamp: '2026-11-05T14:00:00Z', actor: 'Executive Engineer (District)' },
+    ],
+  },
 ];
 
-// Seed Citizen Reports
+// Seed Initial Citizen Reports
 const SEED_REPORTS: CitizenReport[] = [
   {
     id: 'REP-2026-101',
     sourceId: 'JS-RAJ-1084',
     reporterName: 'Prakash Sharma',
-    reporterPhone: '+91 98290 11223',
+    reporterPhone: '+91 99887 76655',
     issues: ['pipe_leakage_sewage', 'foul_odour'],
-    severity: 'critical',
-    description: 'Blackish wastewater mixing with public tap pipe near open drain. Foul smell coming since yesterday.',
-    photoUrl: 'https://images.unsplash.com/photo-1544377193-33dcf4d68fb5?w=600&auto=format&fit=crop',
+    severity: 'high',
+    description: 'Sewer water overflowing into broken drinking water pipe near the chaupal banyan tree.',
+    photoUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?w=600&auto=format&fit=crop',
     location: {
-      latitude: 26.9125,
+      latitude: 26.9123,
       longitude: 75.7874,
-      address: 'Central Chaupal, Bagru Rural',
+      address: 'Near Old Chaupal Banyan Tree, Bagru',
       accuracyMeters: 6,
     },
     matchedDistanceMeters: 14,
@@ -427,41 +561,42 @@ const SEED_REPORTS: CitizenReport[] = [
   {
     id: 'REP-2026-102',
     sourceId: 'JS-RAJ-1084',
-    reporterName: 'Kavita Choudhary',
-    reporterPhone: '+91 98291 33445',
+    reporterName: 'Kavita Meena',
+    reporterPhone: '+91 98223 34455',
     issues: ['foul_odour', 'health_symptoms'],
-    severity: 'high',
-    description: '3 children in our lane having acute stomach pain and loose motion after drinking tap water today.',
+    severity: 'critical',
+    description: 'Water has pungent rotten egg smell. Two children in our household developed severe stomach cramps and vomiting.',
     photoUrl: 'https://images.unsplash.com/photo-1617155093730-a8bf47be792d?w=600&auto=format&fit=crop',
     location: {
-      latitude: 26.9126,
-      longitude: 75.7871,
-      address: 'Near Old Post Office, Bagru',
-      accuracyMeters: 10,
+      latitude: 26.9125,
+      longitude: 75.7872,
+      address: 'House #42, Chaupal Galli, Bagru',
+      accuracyMeters: 9,
     },
-    matchedDistanceMeters: 28,
+    matchedDistanceMeters: 18,
     status: 'assigned',
     clusterId: 'CLUST-2026-01',
     assignedWorkerId: 'FW-102',
     assignedWorkerName: 'Sunita Meena',
-    reportedAt: '2026-11-10T09:00:00Z',
+    reportedAt: '2026-11-10T09:05:00Z',
     syncSource: 'online',
   },
   {
     id: 'REP-2026-103',
     sourceId: 'JS-RAJ-1084',
-    reporterName: 'Mohan Ram',
-    reporterPhone: '+91 98292 77889',
+    reporterName: 'Sohan Lal',
+    reporterPhone: '+91 97112 23344',
     issues: ['pipe_leakage_sewage'],
     severity: 'high',
-    description: 'Water pressure very low and yellow sediment settling in buckets.',
+    description: 'Cracked PVC joint leaking continuously onto the road, mud entering during suction.',
+    photoUrl: 'https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=600&auto=format&fit=crop',
     location: {
       latitude: 26.9122,
-      longitude: 75.7875,
-      address: 'Lane 2, Chaupal',
-      accuracyMeters: 8,
+      longitude: 75.7871,
+      address: 'Chaupal Main Standpost, Bagru',
+      accuracyMeters: 12,
     },
-    matchedDistanceMeters: 25,
+    matchedDistanceMeters: 28,
     status: 'assigned',
     clusterId: 'CLUST-2026-01',
     assignedWorkerId: 'FW-102',
@@ -472,68 +607,260 @@ const SEED_REPORTS: CitizenReport[] = [
   {
     id: 'REP-2026-201',
     sourceId: 'JS-DEL-0412',
-    reporterName: 'Principal S.K. Verma',
-    reporterPhone: '+91 98110 54321',
+    reporterName: 'Mukesh Tyagi (Headmaster)',
+    reporterPhone: '+91 99110 01122',
     issues: ['discoloration_turbid', 'chemical_taste'],
     severity: 'high',
-    description: 'Water from the school handpump has noticeable rust turbidity and metallic taste. Have instructed students not to drink.',
-    photoUrl: 'https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=600&auto=format&fit=crop',
+    description: 'School handpump water came out brownish red this morning. Metallic chemical aftertaste.',
+    photoUrl: 'https://images.unsplash.com/photo-1617155093730-a8bf47be792d?w=600&auto=format&fit=crop',
     location: {
-      latitude: 28.6140,
+      latitude: 28.614,
       longitude: 77.2091,
-      address: 'Govt Primary School Compound, Khera Kalan',
-      accuracyMeters: 4,
+      address: 'Primary School Courtyard, Khera Kalan',
+      accuracyMeters: 5,
     },
-    matchedDistanceMeters: 12,
+    matchedDistanceMeters: 15,
     status: 'investigating',
     clusterId: 'CLUST-2026-02',
     assignedWorkerId: 'FW-101',
     assignedWorkerName: 'Ramesh Kumar',
-    reportedAt: '2026-11-09T14:00:00Z',
+    reportedAt: '2026-11-10T11:00:00Z',
     syncSource: 'online',
   },
   {
     id: 'REP-2026-301',
     sourceId: 'JS-UP-2391',
     reporterName: 'Geeta Devi (Anganwadi Worker)',
-    reporterPhone: '+91 94501 22334',
-    issues: ['pump_breakdown', 'discoloration_turbid'],
+    reporterPhone: '+91 94500 11223',
+    issues: ['discoloration_turbid'],
     severity: 'medium',
-    description: 'Borewell discharge was brownish with mud particles. Repaired promptly.',
+    description: 'Rusty tap water reported.',
+    photoUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?w=600&auto=format&fit=crop',
     location: {
       latitude: 26.8468,
       longitude: 80.9463,
-      address: 'Anganwadi Center, Bhaisamau',
-      accuracyMeters: 5,
+      address: 'Anganwadi Campus, Bakshi Ka Talab',
+      accuracyMeters: 8,
     },
-    matchedDistanceMeters: 15,
+    matchedDistanceMeters: 14,
     status: 'verified_closed',
     clusterId: 'CLUST-2026-03',
     assignedWorkerId: 'FW-101',
     assignedWorkerName: 'Ramesh Kumar',
     reportedAt: '2026-11-04T10:00:00Z',
     syncSource: 'online',
-  }
+  },
 ];
+
+const DATA_DIR = path.resolve(__dirname, '../../data');
+const DATA_FILE = path.join(DATA_DIR, 'state.json');
 
 class InMemoryStore {
   private sources: WaterSource[] = [];
   private reports: CitizenReport[] = [];
   private clusters: IncidentCluster[] = [];
   private workers: FieldWorker[] = [];
+  private equipment: EquipmentResource[] = [];
+  private users: UserAccount[] = [];
 
   constructor() {
-    this.reset();
+    this.init();
   }
 
-  reset() {
+  private init() {
+    try {
+      if (fs.existsSync(DATA_FILE)) {
+        const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+        const parsed = JSON.parse(raw);
+        if (
+          Array.isArray(parsed.sources) &&
+          Array.isArray(parsed.reports) &&
+          Array.isArray(parsed.clusters) &&
+          Array.isArray(parsed.workers)
+        ) {
+          this.sources = parsed.sources;
+          this.reports = parsed.reports;
+          this.clusters = parsed.clusters;
+          this.workers = parsed.workers;
+          this.equipment = Array.isArray(parsed.equipment) ? parsed.equipment : JSON.parse(JSON.stringify(SEED_EQUIPMENT));
+          this.users = Array.isArray(parsed.users) ? parsed.users : JSON.parse(JSON.stringify(SEED_USERS));
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Persisted state file unreadable, falling back to clean seed data:', err);
+    }
+    this.reset(false);
+  }
+
+  private persist() {
+    try {
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      fs.writeFileSync(
+        DATA_FILE,
+        JSON.stringify(
+          {
+            sources: this.sources,
+            reports: this.reports,
+            clusters: this.clusters,
+            workers: this.workers,
+            equipment: this.equipment,
+            users: this.users,
+            savedAt: new Date().toISOString(),
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
+    } catch (err) {
+      console.error('Failed to persist state to disk:', err);
+    }
+  }
+
+  reset(persistToDisk: boolean = true) {
     this.sources = JSON.parse(JSON.stringify(SEED_SOURCES));
     this.reports = JSON.parse(JSON.stringify(SEED_REPORTS));
     this.clusters = JSON.parse(JSON.stringify(SEED_CLUSTERS));
     this.workers = JSON.parse(JSON.stringify(SEED_WORKERS));
+    this.equipment = JSON.parse(JSON.stringify(SEED_EQUIPMENT));
+    this.users = JSON.parse(JSON.stringify(SEED_USERS));
+    if (persistToDisk) {
+      this.persist();
+    }
   }
 
-  // --- Water Sources ---
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIORITY 1: SINGLE AUTHORITATIVE WORKER RECORD & INSTANT DATA PROPAGATION
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  getFieldWorkers(): FieldWorker[] {
+    return this.workers;
+  }
+
+  getWorkerById(id: string): FieldWorker | undefined {
+    return this.workers.find((w) => w.id === id);
+  }
+
+  createWorker(data: {
+    name: string;
+    role: string;
+    phone: string;
+    panchayat: string;
+    skills?: FieldWorker['skills'];
+    location?: FieldWorker['location'];
+  }): FieldWorker {
+    const nextNum = 101 + this.workers.length;
+    const newWorker: FieldWorker = {
+      id: `FW-${nextNum}`,
+      name: data.name.trim(),
+      role: data.role.trim(),
+      phone: data.phone.trim(),
+      panchayat: data.panchayat.trim(),
+      skills: data.skills && data.skills.length > 0 ? data.skills : ['ftk_testing', 'chlorination'],
+      status: 'available',
+      location: data.location || {
+        latitude: 26.9124,
+        longitude: 75.7873,
+        address: `${data.panchayat} Field Office`,
+      },
+      activeTasksCount: 0,
+      resolvedTasksCount: 0,
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.workers.push(newWorker);
+    this.persist();
+    return newWorker;
+  }
+
+  /**
+   * Authoritative Worker Profile Update:
+   * When worker name/role changes, immediately synchronizes:
+   * 1. Authoritative worker record
+   * 2. All clusters where assignedWorkerId === worker.id
+   * 3. All citizen reports where assignedWorkerId === worker.id
+   * 4. All resolution records where verifiedByWorkerId === worker.id
+   * 5. Linked user authentication accounts
+   */
+  updateWorker(id: string, updates: Partial<FieldWorker>): FieldWorker | null {
+    const worker = this.workers.find((w) => w.id === id);
+    if (!worker) return null;
+
+    const previousName = worker.name;
+    const nameChanged = updates.name && updates.name.trim() !== '' && updates.name.trim() !== previousName;
+
+    // Apply updates
+    if (updates.name !== undefined) worker.name = updates.name.trim();
+    if (updates.role !== undefined) worker.role = updates.role.trim();
+    if (updates.phone !== undefined) worker.phone = updates.phone.trim();
+    if (updates.panchayat !== undefined) worker.panchayat = updates.panchayat.trim();
+    if (updates.skills !== undefined) worker.skills = updates.skills;
+    if (updates.status !== undefined) worker.status = updates.status;
+    if (updates.location !== undefined) worker.location = updates.location;
+    worker.updatedAt = new Date().toISOString();
+
+    // Propagate to all dependent entities
+    if (nameChanged) {
+      const newName = worker.name;
+
+      // 1. Sync Clusters
+      for (const cluster of this.clusters) {
+        if (cluster.assignedWorkerId === worker.id) {
+          cluster.assignedWorkerName = newName;
+          // Add non-destructive audit notice
+          cluster.auditTrail.push({
+            step: cluster.auditTrail.length + 1,
+            title: 'Assigned Personnel Profile Synchronized',
+            detail: `Authoritative personnel record updated: ${previousName} -> ${newName} (${worker.role}).`,
+            timestamp: new Date().toISOString(),
+            actor: 'System Integrity Engine',
+          });
+        }
+        if (cluster.resolution && cluster.resolution.verifiedByWorkerId === worker.id) {
+          cluster.resolution.verifiedByWorkerName = newName;
+        }
+      }
+
+      // 2. Sync Reports
+      for (const report of this.reports) {
+        if (report.assignedWorkerId === worker.id) {
+          report.assignedWorkerName = newName;
+        }
+      }
+
+      // 3. Sync User Accounts
+      for (const user of this.users) {
+        if (user.workerId === worker.id) {
+          user.name = newName;
+          if (worker.phone) user.phone = worker.phone;
+          if (worker.panchayat) user.panchayat = worker.panchayat;
+        }
+      }
+    }
+
+    this.persist();
+    return worker;
+  }
+
+  deleteWorker(id: string): { success: boolean; error?: string } {
+    const worker = this.workers.find((w) => w.id === id);
+    if (!worker) return { success: false, error: 'Worker not found' };
+    if (worker.activeTasksCount > 0) {
+      return { success: false, error: 'Cannot remove worker with active assignments' };
+    }
+
+    this.workers = this.workers.filter((w) => w.id !== id);
+    this.persist();
+    return { success: true };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // WATER SOURCES
+  // ─────────────────────────────────────────────────────────────────────────────
+
   getSources(): WaterSource[] {
     return this.sources;
   }
@@ -542,132 +869,302 @@ class InMemoryStore {
     return this.sources.find((s) => s.id.toUpperCase() === id.toUpperCase());
   }
 
+  getSourceDetails(id: string): (WaterSource & {
+    relatedReports: CitizenReport[];
+    recentClusters: IncidentCluster[];
+    inspectionHistory: Array<{
+      clusterId: string;
+      date: string;
+      inspectorName: string;
+      status: string;
+      riskScore: number;
+      riskLevel: string;
+      initialFTK?: any;
+      remedyApplied?: string;
+      resolutionDate?: string;
+      verifiedCompliance?: string;
+    }>;
+    resolutionHistory: Array<{
+      clusterId: string;
+      completedAt: string;
+      verifiedByWorkerName: string;
+      remedyType: string;
+      actionTaken: string;
+      initialFTK?: any;
+      postRepairFTK?: any;
+      notes?: string;
+      repairProofPhotoUrl?: string;
+    }>;
+    responsibleAuthority: {
+      vwscSecretary: string;
+      panchayatPaniSamiti: string;
+      blockEngineer: string;
+      districtMission: string;
+      contactPhone: string;
+    };
+    currentVerificationStatus: string;
+  }) | null {
+    const source = this.getSourceById(id);
+    if (!source) return null;
+
+    const relatedReports = this.reports.filter((r) => r.sourceId?.toUpperCase() === id.toUpperCase());
+    const recentClusters = this.clusters.filter((c) => c.sourceId?.toUpperCase() === id.toUpperCase());
+
+    // Build structured inspection history
+    const inspectionHistory = recentClusters.map((c) => ({
+      clusterId: c.id,
+      date: c.timestamps?.arrivalOrStartTime || c.createdAt,
+      inspectorName: c.assignedWorkerName || 'District Field Unit',
+      status: c.status,
+      riskScore: c.riskScore,
+      riskLevel: c.riskLevel,
+      initialFTK: c.resolution?.initialFTK || (c.sourceId === source.id ? source.lastFTKResult : undefined),
+      remedyApplied: c.resolution?.actionTaken,
+      resolutionDate: c.resolution?.completedAt,
+      verifiedCompliance: c.resolution?.postRepairFTK?.overallVerdict || (source.status === 'safe' ? 'POTABLE_SAFE' : 'UNSAFE'),
+    }));
+
+    // Build resolution records
+    const resolutionHistory = recentClusters
+      .filter((c) => c.resolution)
+      .map((c) => ({
+        clusterId: c.id,
+        completedAt: c.resolution!.completedAt,
+        verifiedByWorkerName: c.resolution!.verifiedByWorkerName,
+        remedyType: c.resolution!.remedyType,
+        actionTaken: c.resolution!.actionTaken,
+        initialFTK: c.resolution!.initialFTK,
+        postRepairFTK: c.resolution!.postRepairFTK,
+        notes: c.resolution!.notes,
+        repairProofPhotoUrl: c.resolution!.repairProofPhotoUrl,
+      }));
+
+    // Authoritative administrative hierarchy
+    const responsibleAuthority = {
+      vwscSecretary: `Panchayat Sachiv, ${source.location.gramPanchayat}`,
+      panchayatPaniSamiti: `${source.location.gramPanchayat} Village Water & Sanitation Committee (VWSC)`,
+      blockEngineer: `Assistant Engineer (AE), PHED ${source.location.block} Sub-Division`,
+      districtMission: `Executive Engineer (EE), DWSM ${source.location.district}`,
+      contactPhone: '+91 141 222 3456',
+    };
+
+    return {
+      ...source,
+      relatedReports,
+      recentClusters,
+      inspectionHistory,
+      resolutionHistory,
+      responsibleAuthority,
+      currentVerificationStatus: source.status,
+    };
+  }
+
   createSource(source: Omit<WaterSource, 'createdAt' | 'updatedAt' | 'totalIncidentsCount'>): WaterSource {
+    const now = new Date().toISOString();
     const newSource: WaterSource = {
       ...source,
       totalIncidentsCount: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
     this.sources.unshift(newSource);
+    this.persist();
     return newSource;
   }
 
   updateSource(id: string, updates: Partial<WaterSource>): WaterSource | null {
-    const index = this.sources.findIndex((s) => s.id.toUpperCase() === id.toUpperCase());
-    if (index === -1) return null;
-    this.sources[index] = {
-      ...this.sources[index],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    return this.sources[index];
+    const source = this.sources.find((s) => s.id.toUpperCase() === id.toUpperCase());
+    if (!source) return null;
+    Object.assign(source, updates, { updatedAt: new Date().toISOString() });
+    this.persist();
+    return source;
   }
 
-  // --- Reports & PostGIS ST_DWithin Clustering ---
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CITIZEN REPORTS & POSTGIS SPATIAL CLUSTERING
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  getCitizenReports(): CitizenReport[] {
+    // Dynamically resolve assigned worker names to ensure single source of truth
+    return this.reports.map((rep) => {
+      if (rep.assignedWorkerId) {
+        const worker = this.workers.find((w) => w.id === rep.assignedWorkerId);
+        if (worker) {
+          return { ...rep, assignedWorkerName: worker.name };
+        }
+      }
+      return rep;
+    });
+  }
+
+  getCitizenReportById(id: string): CitizenReport | undefined {
+    const rep = this.reports.find((r) => r.id === id);
+    if (rep && rep.assignedWorkerId) {
+      const worker = this.workers.find((w) => w.id === rep.assignedWorkerId);
+      if (worker) rep.assignedWorkerName = worker.name;
+    }
+    return rep;
+  }
+
   getReports(): CitizenReport[] {
-    return this.reports;
+    return this.getCitizenReports();
   }
 
   getReportById(id: string): CitizenReport | undefined {
-    return this.reports.find((r) => r.id === id);
+    return this.getCitizenReportById(id);
   }
 
-  /**
-   * Core PostGIS ST_DWithin clustering workflow:
-   * 1. Matches report to nearest registered water source within 300m or uses provided QR sourceId.
-   * 2. Checks if an active incident cluster already exists for this source or within 150m.
-   * 3. If exists, groups report into cluster and recalculates multi-factor risk score.
-   * 4. If no active cluster exists, creates a new cluster and sets SLA.
-   */
   createCitizenReport(reportData: {
     sourceId?: string;
-    reporterName: string;
+    reporterName?: string;
     reporterPhone?: string;
     issues: CitizenReport['issues'];
     severity: CitizenReport['severity'];
     description: string;
     photoUrl?: string;
-    location: {
-      latitude: number;
-      longitude: number;
-      address?: string;
-      accuracyMeters?: number;
-    };
-    syncSource?: 'online' | 'offline_sync';
-  }): { report: CitizenReport; cluster: IncidentCluster; isNewCluster: boolean } {
-    let matchedSource: WaterSource | null = null;
-    let distanceMeters = 0;
+    location: CitizenReport['location'];
+    syncSource?: CitizenReport['syncSource'];
+    clusterRadiusMeters?: number;
+  }): { report: CitizenReport; cluster: IncidentCluster; isNewCluster: boolean; isPotentialDuplicate?: boolean } {
+    // Validate Geographic Coordinates
+    if (
+      typeof reportData.location?.latitude !== 'number' ||
+      typeof reportData.location?.longitude !== 'number' ||
+      isNaN(reportData.location.latitude) ||
+      isNaN(reportData.location.longitude) ||
+      reportData.location.latitude < -90 ||
+      reportData.location.latitude > 90 ||
+      reportData.location.longitude < -180 ||
+      reportData.location.longitude > 180
+    ) {
+      throw new Error('Invalid geographic coordinates: Latitude must be in [-90, 90] and Longitude in [-180, 180].');
+    }
 
-    // Check QR sourceId or search nearest within 500m
+    const radiusMeters = reportData.clusterRadiusMeters && reportData.clusterRadiusMeters > 0
+      ? reportData.clusterRadiusMeters
+      : 150;
+
+    let matchedSource: WaterSource | undefined;
+    let distanceMeters = 999;
+
     if (reportData.sourceId) {
-      const found = this.getSourceById(reportData.sourceId);
-      if (found) {
-        matchedSource = found;
-        distanceMeters = calculateDistanceMeters(reportData.location, found.location);
+      matchedSource = this.getSourceById(reportData.sourceId);
+      if (matchedSource) {
+        distanceMeters = calculateDistanceMeters(
+          { latitude: reportData.location.latitude, longitude: reportData.location.longitude },
+          { latitude: matchedSource.location.latitude, longitude: matchedSource.location.longitude }
+        );
       }
     }
 
     if (!matchedSource) {
-      const nearest = findNearestWaterSource(reportData.location, this.sources, 500);
-      if (nearest) {
+      const nearest = findNearestWaterSource(
+        { latitude: reportData.location.latitude, longitude: reportData.location.longitude },
+        this.sources,
+        radiusMeters
+      );
+      if (nearest && nearest.distanceMeters <= radiusMeters) {
         matchedSource = nearest.source;
         distanceMeters = nearest.distanceMeters;
       }
     }
 
-    const reportId = `REP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    // Duplicate detection: Same phone or same issues within 30m in past 2 hours
+    const nowTime = Date.now();
+    let isPotentialDuplicate = false;
+    let duplicateOfReportId: string | undefined;
 
-    // Check for existing active cluster for this water source or spatial ST_DWithin 150m
-    let cluster = this.clusters.find(
-      (c) =>
-        c.status !== 'verified_closed' &&
-        (matchedSource ? c.sourceId === matchedSource.id : st_dwithin(c.center, reportData.location, 150))
-    );
+    const recentReport = this.reports.find((r) => {
+      const reportAgeHours = (nowTime - new Date(r.reportedAt).getTime()) / (1000 * 3600);
+      if (reportAgeHours > 2) return false;
+      if (reportData.reporterPhone && r.reporterPhone && r.reporterPhone === reportData.reporterPhone) {
+        return true;
+      }
+      const dist = calculateDistanceMeters(
+        { latitude: reportData.location.latitude, longitude: reportData.location.longitude },
+        { latitude: r.location.latitude, longitude: r.location.longitude }
+      );
+      const hasOverlapIssue = reportData.issues.some((iss) => r.issues.includes(iss));
+      return dist <= 30 && hasOverlapIssue;
+    });
+
+    if (recentReport) {
+      isPotentialDuplicate = true;
+      duplicateOfReportId = recentReport.id;
+    }
+
+    const reportId = `REP-2026-${Math.floor(100 + Math.random() * 900)}`;
+
+    // PostGIS ST_DWithin clustering:
+    // Distinguish:
+    // 1. Multiple reports concerning one source -> merge into that source's active cluster.
+    // 2. Separate nearby water sources -> NEVER merge reports for different registered sources, even if within radius!
+    // 3. Unregistered points within radius -> cluster together under UNREGISTERED-SRC.
+    let cluster = this.clusters.find((c) => {
+      if (c.status === 'verified_closed') return false;
+      if (matchedSource) {
+        return c.sourceId.toUpperCase() === matchedSource.id.toUpperCase();
+      }
+      if (c.sourceId === 'UNREGISTERED-SRC') {
+        return st_dwithin(
+          { latitude: reportData.location.latitude, longitude: reportData.location.longitude },
+          { latitude: c.center.latitude, longitude: c.center.longitude },
+          radiusMeters
+        );
+      }
+      return false;
+    });
 
     let isNewCluster = false;
 
     if (cluster) {
-      // Group into existing cluster
-      cluster.reportIds.push(reportId);
       cluster.reportsCount += 1;
-
-      // Add unique issues
-      for (const iss of reportData.issues) {
-        if (!cluster.issuesSummary.includes(iss)) {
-          cluster.issuesSummary.push(iss);
+      cluster.reportIds.push(reportId);
+      reportData.issues.forEach((issue) => {
+        if (!cluster!.issuesSummary.includes(issue)) {
+          cluster!.issuesSummary.push(issue);
         }
-      }
+      });
 
-      // Recalculate Risk Score
-      const riskCalc = calculateIncidentRisk({
+      // Recalculate transparent multi-factor severity
+      const riskCalc = calculateDetailedIncidentSeverity({
         issues: cluster.issuesSummary,
         severity: reportData.severity,
         vulnerableFacility: cluster.vulnerablePopulationTag,
         reportsCount: cluster.reportsCount,
+        populationServed: matchedSource?.populationServed,
+        hasPhotoEvidence: !!reportData.photoUrl,
+        hasVoiceMemo: false,
       });
 
-      cluster.riskScore = Math.max(cluster.riskScore, riskCalc.score);
+      cluster.riskScore = riskCalc.score;
       cluster.riskLevel = riskCalc.level;
+      cluster.slaHours = riskCalc.slaHours;
+      cluster.severityFactors = riskCalc.factors;
 
       cluster.auditTrail.push({
         step: cluster.auditTrail.length + 1,
-        title: 'Cluster Density Increased',
-        detail: `New citizen report ${reportId} linked via ST_DWithin (total: ${cluster.reportsCount} reports). Risk Score updated to ${cluster.riskScore} (${cluster.riskLevel}).`,
+        title: isPotentialDuplicate
+          ? `Corroborating Submission #${cluster.reportsCount} (Flagged Duplicate Check)`
+          : `Corroborating Report #${cluster.reportsCount}`,
+        detail: `Citizen ${reportData.reporterName || 'Anonymous'} reported: ${reportData.issues.join(', ')}. Risk priority updated to ${riskCalc.score}/100 (${riskCalc.level}).${
+          isPotentialDuplicate ? ` (Potential duplicate of ${duplicateOfReportId})` : ''
+        }`,
         timestamp: new Date().toISOString(),
-        actor: reportData.reporterName || 'Citizen',
+        actor: reportData.reporterName || 'Citizen Report',
       });
     } else {
-      // Create new incident cluster
       isNewCluster = true;
       const clusterId = `CLUST-2026-${Math.floor(10 + Math.random() * 90)}`;
       const vulnFacility = matchedSource ? matchedSource.vulnerableFacility : 'none';
 
-      const riskCalc = calculateIncidentRisk({
+      const riskCalc = calculateDetailedIncidentSeverity({
         issues: reportData.issues,
         severity: reportData.severity,
         vulnerableFacility: vulnFacility,
         reportsCount: 1,
+        populationServed: matchedSource?.populationServed,
+        hasPhotoEvidence: !!reportData.photoUrl,
       });
 
       const now = new Date();
@@ -687,10 +1184,15 @@ class InMemoryStore {
         riskScore: riskCalc.score,
         riskLevel: riskCalc.level,
         vulnerablePopulationTag: vulnFacility,
-        status: 'active',
+        status: 'pending',
         slaHours: riskCalc.slaHours,
         createdAt: now.toISOString(),
         slaDeadline: slaDeadline.toISOString(),
+        timestamps: {
+          detectionTime: now.toISOString(),
+          clusteredTime: now.toISOString(),
+        },
+        severityFactors: riskCalc.factors,
         auditTrail: [
           {
             step: 1,
@@ -714,13 +1216,12 @@ class InMemoryStore {
             detail: `Evaluated Risk Score: ${riskCalc.score}/100 (${riskCalc.level}). Target SLA set to ${riskCalc.slaHours} hours.`,
             timestamp: now.toISOString(),
             actor: 'Intelligence Risk Engine',
-          }
-        ]
+          },
+        ],
       };
 
       this.clusters.unshift(cluster);
 
-      // Update source status if matched
       if (matchedSource && matchedSource.status === 'safe') {
         this.updateSource(matchedSource.id, {
           status: 'under_inspection',
@@ -740,30 +1241,69 @@ class InMemoryStore {
       photoUrl: reportData.photoUrl,
       location: reportData.location,
       matchedDistanceMeters: distanceMeters,
-      status: cluster.status === 'active' ? 'prioritized' : 'assigned',
+      status: cluster.status === 'pending' ? 'prioritized' : 'assigned',
       clusterId: cluster.id,
       assignedWorkerId: cluster.assignedWorkerId,
       assignedWorkerName: cluster.assignedWorkerName,
       reportedAt: new Date().toISOString(),
       syncSource: reportData.syncSource || 'online',
+      isPotentialDuplicate,
+      duplicateOfReportId,
     };
 
     this.reports.unshift(newReport);
+    this.persist();
 
     return {
       report: newReport,
       cluster,
       isNewCluster,
+      isPotentialDuplicate,
     };
   }
 
-  // --- Clusters & Field Verification ---
+  // ─────────────────────────────────────────────────────────────────────────────
+  // INCIDENT CLUSTERS & WORK ORDER DISPATCH
+  // ─────────────────────────────────────────────────────────────────────────────
+
   getClusters(): IncidentCluster[] {
-    return this.clusters;
+    // Dynamic single-source-of-truth worker resolution & metric calculations
+    const now = Date.now();
+    return this.clusters.map((cluster) => {
+      // 1. Authoritative worker name resolution
+      if (cluster.assignedWorkerId) {
+        const worker = this.workers.find((w) => w.id === cluster.assignedWorkerId);
+        if (worker) {
+          cluster.assignedWorkerName = worker.name;
+        }
+      }
+
+      // 2. Response Metrics calculation
+      const deadline = new Date(cluster.slaDeadline).getTime();
+      const remainingHours = Math.round(((deadline - now) / (1000 * 3600)) * 10) / 10;
+      const isClosed = cluster.status === 'verified_closed';
+      const completedTime = cluster.closedAt || cluster.resolution?.completedAt;
+
+      cluster.metrics = {
+        slaRemainingHours: isClosed ? 0 : remainingHours,
+        slaAdherence: completedTime ? new Date(completedTime).getTime() <= deadline : remainingHours >= 0,
+      };
+
+      return cluster;
+    });
   }
 
   getClusterById(id: string): IncidentCluster | undefined {
-    return this.clusters.find((c) => c.id === id);
+    const cluster = this.clusters.find((c) => c.id === id);
+    if (!cluster) return undefined;
+
+    if (cluster.assignedWorkerId) {
+      const worker = this.workers.find((w) => w.id === cluster.assignedWorkerId);
+      if (worker) {
+        cluster.assignedWorkerName = worker.name;
+      }
+    }
+    return cluster;
   }
 
   assignCluster(clusterId: string, workerId: string): IncidentCluster | null {
@@ -771,13 +1311,29 @@ class InMemoryStore {
     const worker = this.workers.find((w) => w.id === workerId);
     if (!cluster || !worker) return null;
 
+    if (!canTransitionCluster(cluster.status, 'assigned')) {
+      throw new Error(`Cannot assign incident in status '${cluster.status}'`);
+    }
+
+    // Release old worker if reassigning
+    if (cluster.assignedWorkerId && cluster.assignedWorkerId !== worker.id) {
+      const oldWorker = this.workers.find((w) => w.id === cluster.assignedWorkerId);
+      if (oldWorker && oldWorker.activeTasksCount > 0) {
+        oldWorker.activeTasksCount -= 1;
+        if (oldWorker.activeTasksCount === 0) oldWorker.status = 'available';
+      }
+    }
+
     cluster.status = 'assigned';
     cluster.assignedWorkerId = worker.id;
     cluster.assignedWorkerName = worker.name;
+    if (!cluster.timestamps) cluster.timestamps = { detectionTime: cluster.createdAt, clusteredTime: cluster.createdAt };
+    cluster.timestamps.assignmentTime = new Date().toISOString();
 
     worker.activeTasksCount += 1;
+    worker.status = 'busy';
 
-    // Update associated reports status
+    // Update associated citizen reports
     for (const repId of cluster.reportIds) {
       const rep = this.reports.find((r) => r.id === repId);
       if (rep) {
@@ -795,6 +1351,59 @@ class InMemoryStore {
       actor: 'Water Authority Dispatcher',
     });
 
+    this.persist();
+    return cluster;
+  }
+
+  acknowledgeCluster(clusterId: string, workerId: string): IncidentCluster | null {
+    const cluster = this.clusters.find((c) => c.id === clusterId);
+    if (!cluster) return null;
+
+    if (cluster.assignedWorkerId !== workerId) {
+      throw new Error('Task is not assigned to this worker');
+    }
+
+    if (!canTransitionCluster(cluster.status, 'acknowledged')) {
+      throw new Error(`Cannot acknowledge task in status '${cluster.status}'`);
+    }
+
+    cluster.status = 'acknowledged';
+    if (!cluster.timestamps) cluster.timestamps = { detectionTime: cluster.createdAt, clusteredTime: cluster.createdAt };
+    cluster.timestamps.acknowledgementTime = new Date().toISOString();
+
+    cluster.auditTrail.push({
+      step: cluster.auditTrail.length + 1,
+      title: 'Work Order Acknowledged',
+      detail: `Personnel ${cluster.assignedWorkerName || workerId} confirmed receipt of work order. Transit en route.`,
+      timestamp: new Date().toISOString(),
+      actor: cluster.assignedWorkerName || 'Field Personnel',
+    });
+
+    this.persist();
+    return cluster;
+  }
+
+  startClusterProgress(clusterId: string, workerId: string): IncidentCluster | null {
+    const cluster = this.clusters.find((c) => c.id === clusterId);
+    if (!cluster) return null;
+
+    if (!canTransitionCluster(cluster.status, 'in_progress')) {
+      throw new Error(`Cannot start progress on task in status '${cluster.status}'`);
+    }
+
+    cluster.status = 'in_progress';
+    if (!cluster.timestamps) cluster.timestamps = { detectionTime: cluster.createdAt, clusteredTime: cluster.createdAt };
+    cluster.timestamps.arrivalOrStartTime = new Date().toISOString();
+
+    cluster.auditTrail.push({
+      step: cluster.auditTrail.length + 1,
+      title: 'On-Site Investigation Started',
+      detail: 'Inspector arrived at water point and initiated BIS 10500 field reagent tests.',
+      timestamp: new Date().toISOString(),
+      actor: cluster.assignedWorkerName || 'Field Personnel',
+    });
+
+    this.persist();
     return cluster;
   }
 
@@ -814,13 +1423,24 @@ class InMemoryStore {
     const cluster = this.clusters.find((c) => c.id === clusterId);
     if (!cluster) return null;
 
+    if (!canTransitionCluster(cluster.status, 'repaired')) {
+      throw new Error(`Cannot submit resolution for task in status '${cluster.status}'`);
+    }
+
+    // Always fetch latest authoritative worker name
+    const worker = this.workers.find((w) => w.id === data.workerId);
+    const authoritativeName = worker ? worker.name : data.workerName;
+
     const evaluatedInitial = evaluateFTKResults(data.initialFTK);
     const evaluatedPost = data.postRepairFTK ? evaluateFTKResults(data.postRepairFTK) : undefined;
 
     cluster.status = 'repaired';
+    if (!cluster.timestamps) cluster.timestamps = { detectionTime: cluster.createdAt, clusteredTime: cluster.createdAt };
+    cluster.timestamps.completionTime = new Date().toISOString();
+
     cluster.resolution = {
       verifiedByWorkerId: data.workerId,
-      verifiedByWorkerName: data.workerName,
+      verifiedByWorkerName: authoritativeName,
       initialFTK: evaluatedInitial,
       actionTaken: data.actionTaken,
       remedyType: data.remedyType,
@@ -845,9 +1465,10 @@ class InMemoryStore {
         evaluatedPost ? evaluatedPost.overallVerdict : 'Pending Review'
       }.`,
       timestamp: new Date().toISOString(),
-      actor: data.workerName,
+      actor: authoritativeName,
     });
 
+    this.persist();
     return cluster;
   }
 
@@ -855,8 +1476,14 @@ class InMemoryStore {
     const cluster = this.clusters.find((c) => c.id === clusterId);
     if (!cluster) return null;
 
+    if (!canTransitionCluster(cluster.status, 'verified_closed')) {
+      throw new Error(`Cannot close incident from status '${cluster.status}'`);
+    }
+
     cluster.status = 'verified_closed';
     cluster.closedAt = new Date().toISOString();
+    if (!cluster.timestamps) cluster.timestamps = { detectionTime: cluster.createdAt, clusteredTime: cluster.createdAt };
+    cluster.timestamps.verifiedClosedTime = new Date().toISOString();
 
     // Release worker workload
     if (cluster.assignedWorkerId) {
@@ -864,6 +1491,16 @@ class InMemoryStore {
       if (worker && worker.activeTasksCount > 0) {
         worker.activeTasksCount -= 1;
         worker.resolvedTasksCount += 1;
+        if (worker.activeTasksCount === 0) worker.status = 'available';
+      }
+    }
+
+    // Release any allocated equipment
+    for (const eq of this.equipment) {
+      if (eq.allocatedToClusterId === cluster.id) {
+        eq.status = 'available';
+        eq.allocatedToClusterId = undefined;
+        eq.allocatedToWorkerId = undefined;
       }
     }
 
@@ -901,45 +1538,86 @@ class InMemoryStore {
       actor: approvedBy,
     });
 
+    this.persist();
     return cluster;
   }
 
-  // --- Field Workers ---
-  getFieldWorkers(): FieldWorker[] {
-    return this.workers;
+  // ─────────────────────────────────────────────────────────────────────────────
+  // EQUIPMENT & RESOURCES
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  getEquipment(): EquipmentResource[] {
+    return this.equipment;
   }
 
-  // --- Dashboard Metrics & SLA Analytics ---
+  allocateEquipment(
+    equipmentId: string,
+    clusterId: string,
+    workerId?: string
+  ): { item?: EquipmentResource; conflict?: boolean } {
+    const item = this.equipment.find((e) => e.id === equipmentId);
+    if (!item) return { item: undefined };
+    if (item.status === 'allocated' && item.allocatedToClusterId !== clusterId) {
+      return { item, conflict: true };
+    }
+    item.status = 'allocated';
+    item.allocatedToClusterId = clusterId;
+    item.allocatedToWorkerId = workerId;
+    item.updatedAt = new Date().toISOString();
+    this.persist();
+    return { item, conflict: false };
+  }
+
+  releaseEquipment(equipmentId: string): EquipmentResource | null {
+    const item = this.equipment.find((e) => e.id === equipmentId);
+    if (!item) return null;
+    item.status = 'available';
+    item.allocatedToClusterId = undefined;
+    item.allocatedToWorkerId = undefined;
+    item.updatedAt = new Date().toISOString();
+    this.persist();
+    return item;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // OPERATIONAL ESCALATIONS
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  getEscalations(): OperationalEscalation[] {
+    return checkClusterEscalations(this.clusters);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // USER ACCOUNTS
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  getUsers(): UserAccount[] {
+    return this.users;
+  }
+
+  getUserById(id: string): UserAccount | undefined {
+    return this.users.find((u) => u.id === id);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // DASHBOARD ANALYTICS & METRICS
+  // ─────────────────────────────────────────────────────────────────────────────
+
   getAnalytics() {
     const totalSources = this.sources.length;
     const safeSources = this.sources.filter((s) => s.status === 'safe').length;
     const totalReports = this.reports.length;
     const totalClusters = this.clusters.length;
     const activeClusters = this.clusters.filter((c) => c.status !== 'verified_closed').length;
-    const criticalClusters = this.clusters.filter((c) => c.riskLevel === 'CRITICAL' && c.status !== 'verified_closed').length;
+    const criticalClusters = this.clusters.filter(
+      (c) => c.riskLevel === 'CRITICAL' && c.status !== 'verified_closed'
+    ).length;
     const resolvedClusters = this.clusters.filter((c) => c.status === 'verified_closed').length;
 
-    // SLA calculations
-    const now = new Date().getTime();
-    let slaBreachedCount = 0;
-    let slaWarningCount = 0;
+    const escalations = this.getEscalations();
+    const availableEquipment = this.equipment.filter((e) => e.status === 'available').length;
+    const allocatedEquipment = this.equipment.filter((e) => e.status === 'allocated').length;
 
-    for (const c of this.clusters) {
-      if (c.status !== 'verified_closed') {
-        const deadline = new Date(c.slaDeadline).getTime();
-        const created = new Date(c.createdAt).getTime();
-        const totalDuration = deadline - created;
-        const remaining = deadline - now;
-
-        if (remaining <= 0) {
-          slaBreachedCount++;
-        } else if (remaining < totalDuration * 0.3) {
-          slaWarningCount++;
-        }
-      }
-    }
-
-    // Resolution rate
     const resolutionRatePct = totalClusters > 0 ? Math.round((resolvedClusters / totalClusters) * 100) : 100;
     const sourceComplianceRatePct = totalSources > 0 ? Math.round((safeSources / totalSources) * 100) : 100;
 
@@ -953,12 +1631,13 @@ class InMemoryStore {
       criticalClusters,
       resolvedClusters,
       resolutionRatePct,
-      slaBreachedCount,
-      slaWarningCount,
+      escalationsCount: escalations.length,
+      availableEquipment,
+      allocatedEquipment,
       activeWorkersCount: this.workers.length,
+      availableWorkersCount: this.workers.filter((w) => w.activeTasksCount === 0).length,
     };
   }
 }
 
 export const db = new InMemoryStore();
-

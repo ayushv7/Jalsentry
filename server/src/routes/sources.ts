@@ -4,43 +4,75 @@ import { WaterSourceCreationSchema } from '../validation';
 
 const router = Router();
 
-// GET all water sources
+// GET all water sources (with operational and geospatial filters)
 router.get('/', (req: Request, res: Response) => {
-  const { status, type, panchayat } = req.query;
+  const { status, type, panchayat, district, state, verificationStatus, bbox } = req.query;
   let sources = db.getSources();
 
-  if (status) {
+  // Validate coordinates of sources
+  sources = sources.filter((s) => {
+    const lat = s.location.latitude;
+    const lng = s.location.longitude;
+    return typeof lat === 'number' && typeof lng === 'number' && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  });
+
+  if (status && status !== 'all') {
     sources = sources.filter((s) => s.status === status);
   }
-  if (type) {
+  if (type && type !== 'all') {
     sources = sources.filter((s) => s.type === type);
   }
-  if (panchayat) {
+  if (panchayat && panchayat !== 'all') {
     sources = sources.filter((s) =>
       s.location.gramPanchayat.toLowerCase().includes(String(panchayat).toLowerCase())
     );
+  }
+  if (district && district !== 'all') {
+    sources = sources.filter((s) =>
+      s.location.district.toLowerCase().includes(String(district).toLowerCase())
+    );
+  }
+  if (state && state !== 'all') {
+    sources = sources.filter((s) =>
+      s.location.state.toLowerCase().includes(String(state).toLowerCase())
+    );
+  }
+  if (verificationStatus && verificationStatus !== 'all') {
+    sources = sources.filter((s) => {
+      const compliance = s.lastFTKResult?.compliance?.toLowerCase();
+      return compliance === String(verificationStatus).toLowerCase();
+    });
+  }
+
+  // Geospatial bounding box filter: bbox=minLat,minLng,maxLat,maxLng
+  if (bbox && typeof bbox === 'string') {
+    const parts = bbox.split(',').map((p) => parseFloat(p.trim()));
+    if (parts.length === 4 && !parts.some(isNaN)) {
+      const [minLat, minLng, maxLat, maxLng] = parts;
+      sources = sources.filter(
+        (s) =>
+          s.location.latitude >= minLat &&
+          s.location.latitude <= maxLat &&
+          s.location.longitude >= minLng &&
+          s.location.longitude <= maxLng
+      );
+    }
   }
 
   res.json({ success: true, count: sources.length, data: sources });
 });
 
-// GET single water source by ID
+// GET single water source by ID (with full details, complaints, inspections, and responsible authority)
 router.get('/:id', (req: Request, res: Response) => {
-  const source = db.getSourceById(req.params.id);
-  if (!source) {
+  const sourceDetails = db.getSourceDetails(req.params.id);
+  if (!sourceDetails) {
     res.status(404).json({ success: false, message: `Water source ${req.params.id} not found.` });
     return;
   }
 
-  // Also fetch related clusters
-  const clusters = db.getClusters().filter((c) => c.sourceId.toUpperCase() === req.params.id.toUpperCase());
-
   res.json({
     success: true,
-    data: {
-      ...source,
-      recentClusters: clusters,
-    },
+    data: sourceDetails,
   });
 });
 
