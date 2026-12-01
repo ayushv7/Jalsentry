@@ -5,6 +5,7 @@ import {
   WaterSource,
 } from '../types';
 import { api } from '../services/api';
+import { useToast } from './Toast';
 import {
   Wrench,
   CheckCircle2,
@@ -12,12 +13,13 @@ import {
   FileCheck2,
   FlaskConical,
   ShieldCheck,
-  AlertTriangle,
-  Beaker,
-  Sparkles,
   Calculator,
   ChevronRight,
   X,
+  MapPin,
+  Navigation,
+  CheckCircle,
+  AlertCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -27,6 +29,8 @@ interface FieldWorkerPortalProps {
   sources: WaterSource[];
   onIncidentUpdated: () => void;
   isOffline: boolean;
+  currentUserId?: string;
+  currentUserWorkerId?: string;
 }
 
 export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
@@ -34,21 +38,37 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
   workers,
   sources,
   onIncidentUpdated,
+  isOffline,
+  currentUserWorkerId,
 }) => {
-  const [selectedWorkerId, setSelectedWorkerId] = useState<string>('FW-102'); // Sunita Meena
-  const currentWorker = workers.find((w) => w.id === selectedWorkerId) || workers[0];
+  const toast = useToast();
 
-  const activeTasks = clusters.filter(
-    (c) =>
-      c.status !== 'verified_closed' &&
-      (c.assignedWorkerId === selectedWorkerId || !c.assignedWorkerId)
+  // Authoritative worker selection
+  const defaultWorkerId = currentUserWorkerId || (workers[1] ? workers[1].id : workers[0]?.id || 'FW-102');
+  const [selectedWorkerId, setSelectedWorkerId] = useState<string>(defaultWorkerId);
+  
+  const currentWorker = workers.find((w) => w.id === selectedWorkerId) || workers[0] || {
+    id: 'FW-102',
+    name: 'Sunita Meena',
+    phone: '+91 94140 88291',
+    role: 'Field Inspector',
+    currentLocation: { latitude: 26.822, longitude: 75.545 },
+    activeIncidents: 1,
+    status: 'available',
+    skills: ['ftk_testing', 'chlorination', 'source_sanitation'],
+  };
+
+  // Filter tasks assigned to this worker or unassigned
+  const myTasks = clusters.filter(
+    (c) => c.assignedWorkerId === currentWorker.id
   );
+  const displayTasks = myTasks.length > 0 ? myTasks : clusters;
 
   const [selectedClusterId, setSelectedClusterId] = useState<string>(
-    activeTasks[0]?.id || 'CLUST-2026-01'
+    displayTasks[0]?.id || 'CLUST-2026-01'
   );
 
-  const activeCluster = clusters.find((c) => c.id === selectedClusterId);
+  const activeCluster = clusters.find((c) => c.id === selectedClusterId) || displayTasks[0];
   const matchedSource = sources.find((s) => s.id === activeCluster?.sourceId);
 
   // Digital FTK Test Parameters State
@@ -71,7 +91,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
   const [postChlorine, setPostChlorine] = useState<number>(0.5);
   const [postTurbidity, setPostTurbidity] = useState<number>(1.1);
   const [postColiform, setPostColiform] = useState<'Positive' | 'Negative'>('Negative');
-  const [repairPhotoUrl, setRepairPhotoUrl] = useState<string>(
+  const [repairPhotoUrl] = useState<string>(
     'https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=600&auto=format&fit=crop'
   );
 
@@ -83,34 +103,36 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
   const [actionSuccess, setActionSuccess] = useState<boolean>(false);
   const [activeWorkerTab, setActiveWorkerTab] = useState<'ftk_test' | 'remedy'>('ftk_test');
   const [isDosingModalOpen, setIsDosingModalOpen] = useState<boolean>(false);
+  const [isAcknowledging, setIsAcknowledging] = useState<boolean>(false);
+  const [isStartingProgress, setIsStartingProgress] = useState<boolean>(false);
 
-  // Dynamic Colorimetric Reagent Fluid Colors
+  // Colorimetric Reagent Fluid Colors
   const getPhColor = (val: number) => {
-    if (val < 6.0) return '#ef4444'; // Red acidic
-    if (val < 6.5) return '#f97316'; // Orange
-    if (val <= 7.5) return '#10b981'; // Green neutral safe
-    if (val <= 8.5) return '#06b6d4'; // Cyan-teal
-    return '#9333ea'; // Purple alkaline
+    if (val < 6.0) return '#ef4444';
+    if (val < 6.5) return '#f97316';
+    if (val <= 7.5) return '#10b981';
+    if (val <= 8.5) return '#06b6d4';
+    return '#9333ea';
   };
 
   const getChlorineColor = (val: number) => {
-    if (val < 0.1) return 'rgba(255, 255, 255, 0.1)'; // Clear water
-    if (val <= 0.5) return '#eab308'; // Optimal yellow orthotolidine
-    return '#ea580c'; // Heavy orange
+    if (val < 0.1) return 'rgba(235, 238, 245, 0.5)';
+    if (val <= 0.5) return '#eab308';
+    return '#ea580c';
   };
 
   const getColiformColor = (status: 'Positive' | 'Negative') => {
-    return status === 'Positive' ? '#090d16' : '#d97706'; // Black iron sulfide precipitate vs golden broth
+    return status === 'Positive' ? '#17191F' : '#d97706';
   };
 
   // Instant BIS 10500 Evaluation
   const violations: string[] = [];
-  if (ph < 6.5 || ph > 8.5) violations.push(`pH ${ph} outside BIS 6.5 - 8.5 standard`);
-  if (turbidity > 5.0) violations.push(`Turbidity ${turbidity} NTU exceeds limit (max 5 NTU)`);
-  if (chlorine < 0.2) violations.push(`Residual Chlorine ${chlorine} mg/L below disinfection threshold (0.2 mg/L)`);
-  if (coliform === 'Positive') violations.push('Bacteriological Coliform / H2S Positive (Biohazard Contamination)');
-  if (nitrate > 45) violations.push(`Nitrate ${nitrate} mg/L exceeds standard`);
-  if (fluoride > 1.5) violations.push(`Fluoride ${fluoride} mg/L exceeds standard`);
+  if (ph < 6.5 || ph > 8.5) violations.push(`pH ${ph} outside BIS 6.5 - 8.5`);
+  if (turbidity > 5.0) violations.push(`Turbidity ${turbidity} NTU > 5 NTU limit`);
+  if (chlorine < 0.2) violations.push(`Residual Chlorine ${chlorine} mg/L < 0.2 mg/L limit`);
+  if (coliform === 'Positive') violations.push('Bacteriological Coliform / H2S Positive');
+  if (nitrate > 45) violations.push(`Nitrate ${nitrate} mg/L > 45 mg/L`);
+  if (fluoride > 1.5) violations.push(`Fluoride ${fluoride} mg/L > 1.5 mg/L`);
 
   const initialVerdict =
     coliform === 'Positive'
@@ -119,6 +141,43 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
       ? 'REQUIRES_TREATMENT'
       : 'POTABLE_SAFE';
 
+  // Lifecycle Action: Acknowledge Work Order
+  const handleAcknowledge = async () => {
+    if (!activeCluster) return;
+    setIsAcknowledging(true);
+    try {
+      await api.acknowledgeCluster(activeCluster.id, currentWorker.id);
+      toast.success(
+        `Work order ${activeCluster.id} acknowledged by ${currentWorker.name}. En route status logged.`,
+        'Order Acknowledged'
+      );
+      onIncidentUpdated();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to acknowledge order', 'Action Failed');
+    } finally {
+      setIsAcknowledging(false);
+    }
+  };
+
+  // Lifecycle Action: Arrive On-Site & Start Progress
+  const handleStartProgress = async () => {
+    if (!activeCluster) return;
+    setIsStartingProgress(true);
+    try {
+      await api.startClusterProgress(activeCluster.id, currentWorker.id);
+      toast.info(
+        `Arrival logged on-site at ${activeCluster.sourceName}. FTK test parameters unlocked.`,
+        'On-Site Inspection Started'
+      );
+      onIncidentUpdated();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start inspection', 'Action Failed');
+    } finally {
+      setIsStartingProgress(false);
+    }
+  };
+
+  // Handle Resolution Submit
   const handleResolveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCluster) return;
@@ -149,50 +208,66 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
           nitrate: 20,
           fluoride: 0.8,
         },
-        notes: `Field verification logged by ${currentWorker.name}. Post-repair chlorine: ${postChlorine} mg/L. Ready for certified closure.`,
+        notes: `Field verification logged by ${currentWorker.name} (${currentWorker.id}). Post-repair chlorine: ${postChlorine} mg/L. Ready for certified closure.`,
       });
 
       try {
         confetti({ particleCount: 70, spread: 80, origin: { y: 0.55 } });
       } catch {}
 
+      toast.success(
+        'Chemical FTK parameters, chlorination log, and potability proof submitted to District Authority.',
+        'Field Work Certified'
+      );
       setActionSuccess(true);
       onIncidentUpdated();
     } catch (err: any) {
-      alert(`Error: ${err.message}`);
+      toast.error(err.message || 'Failed to submit field data', 'Submission Failed');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E8ED] pb-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-[#17191F] tracking-tight">
-              Field Worker FTK Testing & Resolution Portal
-            </h2>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#FEF7EC] text-[#B7791F] border border-[#F7E0B8] font-semibold">
-              BIS 10500 : 2012
-            </span>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 animate-fade-in">
+      {/* ── Sleek Operator Toolbar (Saves 80px vertical space) ───────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E8ED]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#3157D5]/10 text-[#3157D5] font-bold text-xs flex items-center justify-center shrink-0">
+            {currentWorker.name.split(' ').map((n) => n[0]).join('')}
           </div>
-          <p className="text-xs text-[#687080] mt-0.5">
-            Gram Panchayat Jal Sahayak field testing, digital reagent verification, and corrective maintenance logs.
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-[#17191F]">
+                {currentWorker.name}
+              </h2>
+              <span className="font-mono text-[11px] font-semibold px-1.5 py-0.2 rounded bg-[#F1F3F7] text-[#3157D5]">
+                {currentWorker.id}
+              </span>
+              <span className="text-[11px] text-[#16845B] font-semibold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16845B]"></span>
+                {currentWorker.status === 'busy' ? 'On Site' : 'On Duty'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#687080]">
+              {currentWorker.role} • {currentWorker.panchayat || 'Bagru Rural'} • Tel: {currentWorker.phone}
+            </p>
+          </div>
         </div>
 
-        {/* Worker Switcher */}
-        <div className="flex items-center gap-1 bg-[#F1F3F7] border border-[#E6E8ED] p-1 rounded-lg">
-          <span className="text-xs text-[#687080] font-mono pl-1 pr-1">Worker:</span>
+        {/* Worker Switcher Pills */}
+        <div className="flex items-center gap-1 bg-[#F1F3F7] p-0.5 rounded-lg h-8 self-start sm:self-auto">
+          <span className="text-[11px] text-[#8C93A0] font-mono px-2 hidden md:inline">Technician:</span>
           {workers.map((w) => (
             <button
               key={w.id}
-              onClick={() => setSelectedWorkerId(w.id)}
-              className={`px-2.5 py-1 rounded text-xs font-semibold transition-all ${
+              onClick={() => {
+                setSelectedWorkerId(w.id);
+                setActionSuccess(false);
+              }}
+              className={`px-2.5 h-7 rounded-md text-xs font-medium transition-all ${
                 selectedWorkerId === w.id
-                  ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                  ? 'bg-white text-[#17191F] font-semibold shadow-xs'
                   : 'text-[#687080] hover:text-[#17191F]'
               }`}
             >
@@ -202,149 +277,239 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Work Order Dispatch Queue (4 cols) */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white border border-[#E6E8ED] rounded-xl p-4 shadow-sm">
-            <div className="flex items-center justify-between mb-3 border-b border-[#E6E8ED] pb-2.5">
-              <h3 className="font-bold text-xs text-[#17191F] flex items-center gap-1.5 uppercase tracking-wider">
-                <Wrench className="w-3.5 h-3.5 text-[#3157D5]" />
-                <span>Field Dispatch Orders</span>
-              </h3>
-              <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-[#F8F9FB] text-[#687080] border border-[#E6E8ED]">
-                {activeTasks.length} Pending
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              {clusters.map((cluster) => {
-                const isSelected = cluster.id === selectedClusterId;
-                const isClosed = cluster.status === 'verified_closed';
-                const isRepaired = cluster.status === 'repaired';
-
-                return (
-                  <div
-                    key={cluster.id}
-                    onClick={() => {
-                      setSelectedClusterId(cluster.id);
-                      setActionSuccess(false);
-                    }}
-                    className={`p-3 rounded-lg border text-left cursor-pointer transition-all ${
-                      isSelected
-                        ? 'bg-[#F4F6FC] border-[#3157D5] ring-1 ring-[#3157D5]'
-                        : isClosed
-                        ? 'bg-[#F8F9FB] border-[#E6E8ED] opacity-60'
-                        : 'bg-white border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1 font-mono">
-                      <span className="font-bold text-[#3157D5]">{cluster.id}</span>
-                      <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase border ${
-                          cluster.riskLevel === 'CRITICAL'
-                            ? 'bg-[#FDE8E9] text-[#C53B42] border-[#F5C2C4]'
-                            : 'bg-[#FEF7EC] text-[#B7791F] border-[#F7E0B8]'
-                        }`}
-                      >
-                        {cluster.riskLevel} ({cluster.riskScore})
-                      </span>
-                    </div>
-
-                    <h4 className="font-bold text-xs text-[#17191F] truncate">{cluster.sourceName}</h4>
-                    <p className="text-[11px] text-[#687080] mt-0.5">
-                      {cluster.reportsCount} citizen complaints clustered
-                    </p>
-
-                    <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-[#E6E8ED] text-[11px] font-mono">
-                      <span className="text-[#687080] flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#B7791F]" />
-                        SLA: {cluster.slaHours}h
-                      </span>
-                      <span
-                        className={`font-semibold capitalize ${
-                          isClosed ? 'text-[#16845B]' : isRepaired ? 'text-[#3157D5]' : 'text-[#B7791F]'
-                        }`}
-                      >
-                        {cluster.status.replace('_', ' ')}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+        <div className="lg:col-span-4 space-y-3">
+          <div className="flex items-center justify-between text-xs text-[#687080] px-0.5">
+            <span className="font-semibold text-[#17191F] flex items-center gap-1.5">
+              <Wrench className="w-3.5 h-3.5 text-[#3157D5]" />
+              <span>Assigned Work Orders</span>
+            </span>
+            <span className="font-mono text-[11px] text-[#8C93A0]">{displayTasks.length} active</span>
           </div>
 
-          {/* Chlorination Dosing Calculator Trigger */}
+          <div className="space-y-2 max-h-[520px] overflow-y-auto pr-0.5">
+            {displayTasks.map((cluster) => {
+              const isSelected = cluster.id === activeCluster?.id;
+              const isClosed = cluster.status === 'verified_closed';
+              const isAssignedToMe = cluster.assignedWorkerId === currentWorker.id;
+
+              return (
+                <div
+                  key={cluster.id}
+                  onClick={() => {
+                    setSelectedClusterId(cluster.id);
+                    setActionSuccess(false);
+                  }}
+                  className={`p-3.5 rounded-xl text-left cursor-pointer transition-all ${
+                    isSelected
+                      ? 'bg-white ring-2 ring-[#3157D5] shadow-xs'
+                      : isClosed
+                      ? 'surface-card opacity-60'
+                      : 'surface-card hover:bg-[#F8F9FB]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs mb-1 font-mono">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-[#3157D5]">{cluster.id}</span>
+                      {isAssignedToMe && (
+                        <span className="text-[9px] px-1 py-0.2 rounded bg-[#3157D5]/10 text-[#3157D5] font-semibold">
+                          Assigned
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                        cluster.riskLevel === 'CRITICAL'
+                          ? 'bg-[#FDE8E9] text-[#C53B42]'
+                          : 'bg-[#FEF7EC] text-[#B7791F]'
+                      }`}
+                    >
+                      {cluster.riskLevel} ({cluster.riskScore})
+                    </span>
+                  </div>
+
+                  <h4 className="font-bold text-xs text-[#17191F] truncate">{cluster.sourceName}</h4>
+                  <p className="text-[11px] text-[#687080] mt-0.5 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-[#8C93A0]" />
+                    <span>{cluster.reportsCount} complaints clustered</span>
+                  </p>
+
+                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#E6E8ED]/50 text-[11px] font-mono">
+                    <span className="text-[#687080] flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-[#B7791F]" />
+                      SLA: {cluster.slaHours}h
+                    </span>
+                    <span
+                      className={`font-semibold capitalize text-[10px] px-1.5 py-0.2 rounded ${
+                        cluster.status === 'verified_closed'
+                          ? 'bg-[#EBF7F2] text-[#16845B]'
+                          : cluster.status === 'repaired'
+                          ? 'bg-[#F4F6FC] text-[#3157D5]'
+                          : cluster.status === 'in_progress'
+                          ? 'bg-[#F5F3FF] text-[#7C3AED]'
+                          : cluster.status === 'acknowledged'
+                          ? 'bg-[#EFF6FF] text-[#2563EB]'
+                          : 'bg-[#FEF7EC] text-[#B7791F]'
+                      }`}
+                    >
+                      {cluster.status.replace('_', ' ')}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Chlorination Dosing Calculator Quick Trigger */}
           <button
             type="button"
             onClick={() => setIsDosingModalOpen(true)}
-            className="w-full p-3 rounded-xl bg-white border border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8] text-left flex items-center justify-between text-xs transition-colors shadow-sm"
+            className="w-full p-3 rounded-xl surface-card hover:bg-[#F8F9FB] text-left flex items-center justify-between text-xs transition-all shadow-xs cursor-pointer group"
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-[#F1F3F7] text-[#3157D5] flex items-center justify-center">
-                <Calculator className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-[#3157D5]/10 text-[#3157D5] flex items-center justify-center">
+                <Calculator className="w-3.5 h-3.5" />
               </div>
               <div>
-                <p className="font-semibold text-[#17191F]">Chlorination Dosing Helper</p>
-                <p className="text-[11px] text-[#687080]">Calculate shock bleach dose</p>
+                <p className="font-semibold text-xs text-[#17191F]">Dosing Calculator</p>
+                <p className="text-[10px] text-[#687080]">CPHEEO rural shock chlorination</p>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#8C93A0]" />
+            <ChevronRight className="w-4 h-4 text-[#8C93A0] group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
 
-        {/* Right Column: Interactive FTK Laboratory Reagents & Remedy Form (8 cols) */}
+        {/* Right Column: Active Task & FTK Lab (8 cols) */}
         <div className="lg:col-span-8">
           {activeCluster ? (
-            <div className="bg-white border border-[#E6E8ED] rounded-xl p-5 space-y-4 shadow-sm">
-              {/* Header */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6E8ED] pb-3">
+            <div className="surface-card rounded-xl p-5 space-y-5">
+              {/* Incident Header */}
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#E6E8ED]">
                 <div>
                   <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="font-bold text-[#B7791F]">Order: {activeCluster.id}</span>
+                    <span className="font-bold text-[#3157D5]">{activeCluster.id}</span>
                     <span className="text-[#CCD0D8]">|</span>
-                    <span className="text-[#3157D5]">Source: {activeCluster.sourceId}</span>
+                    <span className="text-[#687080]">Asset: {activeCluster.sourceId}</span>
                   </div>
-                  <h3 className="text-base font-bold text-[#17191F] mt-0.5">
+                  <h3 className="text-lg font-bold text-[#17191F] mt-1">
                     {activeCluster.sourceName}
                   </h3>
-                  <p className="text-xs text-[#687080]">
-                    {matchedSource?.location.address || 'Gram Panchayat Bagru Rural'}
+                  <p className="text-xs text-[#687080] mt-0.5 flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#3157D5]" />
+                    <span>{matchedSource?.location.address || 'Gram Panchayat Bagru Rural Ward 4'}</span>
                   </p>
                 </div>
 
                 <div className="text-right">
                   <span
-                    className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded uppercase border ${
+                    className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase ${
                       activeCluster.status === 'verified_closed'
-                        ? 'bg-[#EBF7F2] text-[#16845B] border-[#C6E7D8]'
+                        ? 'bg-[#EBF7F2] text-[#16845B]'
                         : activeCluster.status === 'repaired'
-                        ? 'bg-[#F4F6FC] text-[#3157D5] border-[#CCD0D8]'
-                        : 'bg-[#FEF7EC] text-[#B7791F] border-[#F7E0B8]'
+                        ? 'bg-[#F4F6FC] text-[#3157D5]'
+                        : activeCluster.status === 'in_progress'
+                        ? 'bg-[#F5F3FF] text-[#7C3AED]'
+                        : activeCluster.status === 'acknowledged'
+                        ? 'bg-[#EFF6FF] text-[#2563EB]'
+                        : 'bg-[#FEF7EC] text-[#B7791F]'
                     }`}
                   >
                     {activeCluster.status.replace('_', ' ')}
                   </span>
-                  <div className="text-[11px] font-mono text-[#C53B42] font-bold mt-1">
+                  <div className="text-xs font-mono text-[#C53B42] font-bold mt-1">
                     Risk Score: {activeCluster.riskScore}/100
                   </div>
                 </div>
               </div>
 
-              {actionSuccess ? (
-                <div className="p-8 bg-white border border-[#C6E7D8] rounded-xl text-center space-y-3 shadow-sm">
-                  <div className="w-12 h-12 rounded-full bg-[#EBF7F2] border border-[#C6E7D8] text-[#16845B] flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-6 h-6" />
+              {/* ── Obvious Next Action Hero (Clear Priority) ────────────────── */}
+              {activeCluster.status === 'assigned' && (
+                <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#1E40AF]">
+                      Work Order Dispatched to You
+                    </p>
+                    <p className="text-[11px] text-[#3B82F6] mt-0.5">
+                      Confirm receipt to log transit timestamp and notify District Command.
+                    </p>
                   </div>
-                  <h4 className="text-lg font-bold text-[#17191F]">
-                    Field FTK Certification Transmitted!
-                  </h4>
-                  <p className="text-xs text-[#687080] max-w-md mx-auto leading-relaxed">
-                    Chemical testing values, shock chlorination dosages, post-repair potability verification, and photo proof have been signed off. Ticket forwarded to District Executive Engineer for certified resolution.
+                  <button
+                    type="button"
+                    disabled={isAcknowledging}
+                    onClick={handleAcknowledge}
+                    className="h-9 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 shrink-0"
+                  >
+                    {isAcknowledging ? 'Acknowledging…' : 'Acknowledge Order & Mark En Route'}
+                  </button>
+                </div>
+              )}
+
+              {activeCluster.status === 'acknowledged' && (
+                <div className="p-3.5 rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#6D28D9]">
+                      Personnel In Transit to Site
+                    </p>
+                    <p className="text-[11px] text-[#7C3AED] mt-0.5">
+                      Once at the water point, log arrival to unlock the FTK chemical reagent lab.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isStartingProgress}
+                    onClick={handleStartProgress}
+                    className="h-9 px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 shrink-0"
+                  >
+                    {isStartingProgress ? 'Logging Arrival…' : 'Mark Arrived & Begin FTK Test'}
+                  </button>
+                </div>
+              )}
+
+              {activeCluster.status === 'repaired' && (
+                <div className="p-3.5 rounded-xl bg-[#EBF7F2] border border-[#A7F3D0] flex items-center gap-2.5">
+                  <CheckCircle className="w-4 h-4 text-[#16845B] shrink-0" />
+                  <div className="text-xs">
+                    <span className="font-bold text-[#16845B]">Field Resolution Submitted: </span>
+                    <span className="text-[#16845B]/80">Awaiting certified sign-off by District Executive Engineer.</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Citizen Evidence & Context Summary */}
+              <div className="surface-subtle rounded-xl p-3.5 text-xs grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <span className="text-[10px] text-[#8C93A0] uppercase font-mono block">Dominant Issue</span>
+                  <span className="font-semibold text-[#17191F] mt-0.5 block truncate">
+                    {activeCluster.issuesSummary?.join(', ').replace(/_/g, ' ') || 'Turbidity & Odor'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-[#8C93A0] uppercase font-mono block">Water Source Type</span>
+                  <span className="font-semibold text-[#17191F] mt-0.5 block">
+                    {matchedSource?.type?.toUpperCase() || 'BOREWELL'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-[#8C93A0] uppercase font-mono block">Beneficiaries</span>
+                  <span className="font-semibold text-[#3157D5] mt-0.5 block font-mono">
+                    ~{matchedSource?.populationServed || 450} Citizens
+                  </span>
+                </div>
+              </div>
+
+              {actionSuccess ? (
+                <div className="p-6 surface-subtle rounded-xl text-center space-y-2">
+                  <div className="w-10 h-10 rounded-full bg-[#EBF7F2] text-[#16845B] flex items-center justify-center mx-auto shadow-xs">
+                    <CheckCircle2 className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-base font-bold text-[#17191F]">Field FTK Certification Transmitted!</h4>
+                  <p className="text-xs text-[#687080] max-w-md mx-auto">
+                    Chemical testing values, chlorination dosages, post-repair potability verification, and photo proof signed off.
                   </p>
                   <button
                     onClick={() => setActionSuccess(false)}
-                    className="px-4 py-2 bg-white hover:bg-[#F9FAFB] text-[#17191F] border border-[#E6E8ED] rounded-lg text-xs font-semibold transition-colors"
+                    className="mt-2 px-3 py-1.5 bg-white text-[#17191F] rounded-lg text-xs font-semibold shadow-xs hover:bg-[#F9FAFB] transition-colors"
                   >
                     Modify Field Data
                   </button>
@@ -352,13 +517,13 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
               ) : (
                 <form onSubmit={handleResolveSubmit} className="space-y-4">
                   {/* Step Tabs for Field Worker */}
-                  <div className="flex items-center gap-1 bg-[#F1F3F7] p-1 rounded-lg border border-[#E6E8ED] text-xs">
+                  <div className="flex items-center gap-1 bg-[#F1F3F7] p-0.5 rounded-lg text-xs">
                     <button
                       type="button"
                       onClick={() => setActiveWorkerTab('ftk_test')}
-                      className={`flex-1 py-1.5 rounded-md font-semibold transition-all ${
+                      className={`flex-1 h-8 rounded-md font-medium transition-all ${
                         activeWorkerTab === 'ftk_test'
-                          ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                          ? 'bg-white text-[#17191F] font-semibold shadow-xs'
                           : 'text-[#687080] hover:text-[#17191F]'
                       }`}
                     >
@@ -367,9 +532,9 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveWorkerTab('remedy')}
-                      className={`flex-1 py-1.5 rounded-md font-semibold transition-all ${
+                      className={`flex-1 h-8 rounded-md font-medium transition-all ${
                         activeWorkerTab === 'remedy'
-                          ? 'bg-white text-[#17191F] font-semibold shadow-sm border border-[#E6E8ED]'
+                          ? 'bg-white text-[#17191F] font-semibold shadow-xs'
                           : 'text-[#687080] hover:text-[#17191F]'
                       }`}
                     >
@@ -377,25 +542,14 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                     </button>
                   </div>
 
-                  {/* Section 1: Chemical Vials & Inputs */}
+                  {/* Section 1: Chemical FTK Test */}
                   {activeWorkerTab === 'ftk_test' && (
                     <div className="space-y-4 animate-fade-in">
-                      {/* Vials Header */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FlaskConical className="w-4 h-4 text-[#3157D5]" />
-                          <h4 className="font-bold text-[#17191F] text-sm">
-                            Colorimetric FTK Reagent Vials (BIS 10500 : 2012)
-                          </h4>
-                        </div>
-                        <span className="text-[11px] font-mono text-[#687080]">Chemical Color Analysis</span>
-                      </div>
-
-                      {/* Interactive Vials Visualization */}
-                      <div className="bg-[#F8F9FB] border border-[#E6E8ED] rounded-xl p-4 grid grid-cols-3 gap-4 text-center">
+                      {/* Interactive Colorimetric Vials Visualization */}
+                      <div className="surface-subtle rounded-xl p-4 grid grid-cols-3 gap-3 text-center">
                         {/* pH Tube */}
                         <div className="flex flex-col items-center">
-                          <div className="test-tube mb-2">
+                          <div className="test-tube mb-1.5">
                             <div
                               className="test-tube-fluid"
                               style={{
@@ -410,12 +564,12 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             </div>
                           </div>
                           <span className="text-[10px] font-mono text-[#687080]">pH VIAL</span>
-                          <span className="text-xs font-mono font-bold text-[#17191F] mt-0.5">{ph}</span>
+                          <span className="text-xs font-mono font-bold text-[#17191F]">{ph}</span>
                         </div>
 
                         {/* Chlorine Tube */}
                         <div className="flex flex-col items-center">
-                          <div className="test-tube mb-2">
+                          <div className="test-tube mb-1.5">
                             <div
                               className="test-tube-fluid"
                               style={{
@@ -430,12 +584,12 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             </div>
                           </div>
                           <span className="text-[10px] font-mono text-[#687080]">CHLORINE</span>
-                          <span className="text-xs font-mono font-bold text-[#17191F] mt-0.5">{chlorine} mg/L</span>
+                          <span className="text-xs font-mono font-bold text-[#17191F]">{chlorine} mg/L</span>
                         </div>
 
                         {/* Coliform H2S Tube */}
                         <div className="flex flex-col items-center">
-                          <div className="test-tube mb-2">
+                          <div className="test-tube mb-1.5">
                             <div
                               className="test-tube-fluid"
                               style={{
@@ -451,7 +605,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                           </div>
                           <span className="text-[10px] font-mono text-[#687080]">H2S BACTERIA</span>
                           <span
-                            className={`text-xs font-mono font-bold mt-0.5 ${
+                            className={`text-xs font-mono font-bold ${
                               coliform === 'Positive' ? 'text-[#C53B42]' : 'text-[#16845B]'
                             }`}
                           >
@@ -460,10 +614,10 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                         </div>
                       </div>
 
-                      {/* Numeric Parameter Inputs */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F8F9FB] p-3 rounded-xl border border-[#E6E8ED] font-mono text-xs">
+                      {/* Numeric Parameter Inputs (4px/8px rhythm) */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 surface-subtle p-3.5 rounded-xl font-mono text-xs">
                         <div>
-                          <label className="block text-[10px] text-[#687080] mb-1">pH (6.5 - 8.5)</label>
+                          <label className="block text-[10px] text-[#687080] mb-1">pH (6.5-8.5)</label>
                           <input
                             type="number"
                             step="0.1"
@@ -471,7 +625,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             max="14"
                             value={ph}
                             onChange={(e) => setPh(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2.5 py-1.5 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
@@ -483,7 +637,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             min="0"
                             value={turbidity}
                             onChange={(e) => setTurbidity(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2.5 py-1.5 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
@@ -495,23 +649,23 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             min="0"
                             value={chlorine}
                             onChange={(e) => setChlorine(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2.5 py-1.5 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[10px] text-[#687080] mb-1">Coliform H2S Vial</label>
+                          <label className="block text-[10px] text-[#687080] mb-1">Coliform Vial</label>
                           <select
                             value={coliform}
                             onChange={(e) => setColiform(e.target.value as any)}
-                            className={`w-full rounded-lg px-2 py-1.5 font-bold border ${
+                            className={`w-full rounded-lg px-2 py-1.5 font-bold border-0 focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none ${
                               coliform === 'Positive'
-                                ? 'bg-[#FDE8E9] border-[#F5C2C4] text-[#C53B42]'
-                                : 'bg-[#EBF7F2] border-[#C6E7D8] text-[#16845B]'
+                                ? 'bg-[#FDE8E9] text-[#C53B42]'
+                                : 'bg-[#EBF7F2] text-[#16845B]'
                             }`}
                           >
-                            <option value="Positive">POSITIVE (Contaminated)</option>
-                            <option value="Negative">NEGATIVE (Safe)</option>
+                            <option value="Positive">POSITIVE</option>
+                            <option value="Negative">NEGATIVE</option>
                           </select>
                         </div>
 
@@ -521,7 +675,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             type="number"
                             value={tds}
                             onChange={(e) => setTds(parseInt(e.target.value) || 0)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2.5 py-1.5 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
@@ -531,7 +685,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             type="number"
                             value={nitrate}
                             onChange={(e) => setNitrate(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2.5 py-1.5 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
@@ -542,19 +696,19 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                             step="0.1"
                             value={fluoride}
                             onChange={(e) => setFluoride(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2.5 py-1.5 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[10px] text-[#687080] mb-1">Live BIS Verdict</label>
+                          <label className="block text-[10px] text-[#687080] mb-1">BIS Verdict</label>
                           <div
-                            className={`text-center py-1.5 rounded-lg text-[10px] font-bold uppercase border ${
+                            className={`text-center py-1.5 rounded-lg text-[10px] font-bold uppercase ${
                               initialVerdict === 'POTABLE_SAFE'
-                                ? 'bg-[#EBF7F2] border-[#C6E7D8] text-[#16845B]'
+                                ? 'bg-[#EBF7F2] text-[#16845B]'
                                 : initialVerdict === 'REQUIRES_TREATMENT'
-                                ? 'bg-[#FEF7EC] border-[#F7E0B8] text-[#B7791F]'
-                                : 'bg-[#FDE8E9] border-[#F5C2C4] text-[#C53B42]'
+                                ? 'bg-[#FEF7EC] text-[#B7791F]'
+                                : 'bg-[#FDE8E9] text-[#C53B42]'
                             }`}
                           >
                             {initialVerdict.replace('_', ' ')}
@@ -563,7 +717,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                       </div>
 
                       {violations.length > 0 && (
-                        <div className="p-3 bg-[#FDE8E9] border border-[#F5C2C4] rounded-lg text-[11px] text-[#C53B42] space-y-1">
+                        <div className="p-3 bg-[#FDE8E9] rounded-xl text-xs text-[#C53B42] space-y-1">
                           <span className="font-bold block">BIS 10500 Non-Compliance Flags:</span>
                           {violations.map((v, i) => (
                             <div key={i} className="flex items-center gap-1.5">
@@ -578,7 +732,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                         <button
                           type="button"
                           onClick={() => setActiveWorkerTab('remedy')}
-                          className="px-4 py-2 bg-[#3157D5] hover:bg-[#2545B0] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors"
+                          className="h-9 px-4 bg-[#3157D5] hover:bg-[#2545B0] text-white text-xs font-semibold rounded-lg flex items-center gap-1 transition-colors shadow-xs"
                         >
                           <span>Next: Remediation & Chlorination</span>
                           <ChevronRight className="w-4 h-4" />
@@ -590,10 +744,10 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                   {/* Section 2: Remediation & Post-Repair Re-Test */}
                   {activeWorkerTab === 'remedy' && (
                     <div className="space-y-4 animate-fade-in">
-                      <div className="space-y-3 bg-[#F8F9FB] p-4 rounded-xl border border-[#E6E8ED]">
+                      <div className="space-y-3 surface-subtle p-4 rounded-xl">
                         <div className="flex items-center justify-between">
-                          <h4 className="font-bold text-[#17191F] text-sm">
-                            Corrective Maintenance Performed
+                          <h4 className="font-bold text-[#17191F] text-xs">
+                            Corrective Maintenance Action
                           </h4>
                           <button
                             type="button"
@@ -606,25 +760,22 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#17191F] mb-2">
-                            Remediation Action Type:
-                          </label>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                             {[
-                              { id: 'shock_chlorination', label: 'Shock Chlorination / Bleach' },
-                              { id: 'pipeline_repair', label: 'Pipe Joint Welding & Patch' },
+                              { id: 'shock_chlorination', label: 'Shock Bleach' },
+                              { id: 'pipeline_repair', label: 'Pipe Joint Welding' },
                               { id: 'pump_replacement', label: 'Pump Valve Replacement' },
-                              { id: 'valve_servicing', label: 'Flush & De-silting Service' },
+                              { id: 'valve_servicing', label: 'De-silting Flush' },
                               { id: 'source_isolation', label: 'Source Advisory Isolation' },
                             ].map((cat) => (
                               <button
                                 key={cat.id}
                                 type="button"
                                 onClick={() => setRemedyType(cat.id as any)}
-                                className={`p-2.5 rounded-lg text-xs font-semibold border text-left transition-all ${
+                                className={`p-2 rounded-lg text-xs font-medium text-left transition-all ${
                                   remedyType === cat.id
-                                    ? 'bg-[#F4F6FC] border-[#3157D5] text-[#3157D5] ring-1 ring-[#3157D5]'
-                                    : 'bg-white border-[#E6E8ED] text-[#687080] hover:bg-[#F9FAFB] hover:border-[#CCD0D8]'
+                                    ? 'bg-[#F4F6FC] text-[#3157D5] ring-2 ring-[#3157D5] font-semibold'
+                                    : 'bg-white text-[#687080] hover:bg-[#F1F3F7]'
                                 }`}
                               >
                                 {cat.label}
@@ -635,22 +786,22 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
 
                         <div>
                           <label className="block text-xs font-medium text-[#687080] mb-1">
-                            Maintenance Notes:
+                            Action Notes:
                           </label>
                           <textarea
                             rows={2}
                             value={actionNotes}
                             onChange={(e) => setActionNotes(e.target.value)}
-                            className="w-full bg-white border border-[#E6E8ED] rounded-lg p-2.5 text-xs text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                            className="w-full bg-white rounded-lg p-2.5 text-xs text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                           />
                         </div>
 
                         {/* Post-Repair Chemical Values */}
                         <div className="pt-2 border-t border-[#E6E8ED]">
-                          <label className="block text-xs font-bold text-[#16845B] mb-2">
-                            Post-Repair FTK Re-Test (Must Validate Potability):
+                          <label className="block text-xs font-bold text-[#16845B] mb-1.5">
+                            Post-Repair FTK Re-Test (Mandatory for Certified Sign-Off):
                           </label>
-                          <div className="grid grid-cols-4 gap-2 text-xs font-mono">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
                             <div>
                               <span className="text-[10px] text-[#687080] block mb-0.5">Post pH</span>
                               <input
@@ -658,7 +809,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                                 step="0.1"
                                 value={postPh}
                                 onChange={(e) => setPostPh(parseFloat(e.target.value) || 0)}
-                                className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2 py-1 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                                className="w-full bg-white rounded-md px-2.5 py-1 text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                               />
                             </div>
                             <div>
@@ -668,7 +819,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                                 step="0.1"
                                 value={postTurbidity}
                                 onChange={(e) => setPostTurbidity(parseFloat(e.target.value) || 0)}
-                                className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2 py-1 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                                className="w-full bg-white rounded-md px-2.5 py-1 text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                               />
                             </div>
                             <div>
@@ -678,7 +829,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                                 step="0.05"
                                 value={postChlorine}
                                 onChange={(e) => setPostChlorine(parseFloat(e.target.value) || 0)}
-                                className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2 py-1 text-[#17191F] focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                                className="w-full bg-white rounded-md px-2.5 py-1 text-[#17191F] border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                               />
                             </div>
                             <div>
@@ -686,7 +837,7 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                               <select
                                 value={postColiform}
                                 onChange={(e) => setPostColiform(e.target.value as any)}
-                                className="w-full bg-white border border-[#E6E8ED] rounded-lg px-2 py-1 text-[#16845B] font-bold focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                                className="w-full bg-white rounded-md px-2 py-1 text-[#16845B] font-bold border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                               >
                                 <option value="Negative">NEGATIVE (Safe)</option>
                                 <option value="Positive">POSITIVE</option>
@@ -700,20 +851,20 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                         <button
                           type="button"
                           onClick={() => setActiveWorkerTab('ftk_test')}
-                          className="px-4 py-2.5 bg-white border border-[#E6E8ED] hover:bg-[#F9FAFB] hover:border-[#CCD0D8] text-[#17191F] text-xs font-semibold rounded-lg transition-colors"
+                          className="h-9 px-3 bg-[#F1F3F7] hover:bg-[#E6E8ED] text-[#17191F] text-xs font-medium rounded-lg transition-colors"
                         >
-                          <span>← Back to FTK</span>
+                          ← Back to FTK
                         </button>
                         <button
                           type="submit"
                           disabled={isSubmitting}
-                          className="flex-1 py-2.5 rounded-lg bg-[#3157D5] hover:bg-[#2545B0] text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                          className="flex-1 h-9 rounded-lg bg-[#3157D5] hover:bg-[#2545B0] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-50"
                         >
                           {isSubmitting ? (
-                            <span>Transmitting FTK Certification to District Authority...</span>
+                            <span>Submitting Certification…</span>
                           ) : (
                             <>
-                              <FileCheck2 className="w-4 h-4" />
+                              <FileCheck2 className="w-3.5 h-3.5" />
                               <span>Submit Field FTK & Request Sign-Off</span>
                             </>
                           )}
@@ -725,8 +876,8 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
               )}
             </div>
           ) : (
-            <div className="bg-white border border-[#E6E8ED] rounded-xl p-8 text-center text-[#687080] shadow-sm">
-              Select an assigned incident cluster to inspect and record Field Test Kit values.
+            <div className="surface-card rounded-xl p-8 text-center text-[#687080] text-xs">
+              Select an assigned incident cluster to record Field Test Kit values.
             </div>
           )}
         </div>
@@ -734,19 +885,19 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
 
       {/* MODAL: Chlorination Dosing Calculator */}
       {isDosingModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white border border-[#E6E8ED] rounded-xl shadow-xl w-full max-w-sm p-5 space-y-4 text-[#17191F]">
-            <div className="flex items-center justify-between border-b border-[#E6E8ED] pb-2.5">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-3.5 text-[#17191F]">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E8ED]">
               <div className="flex items-center gap-2">
                 <Calculator className="w-4 h-4 text-[#3157D5]" />
-                <h4 className="font-bold text-xs text-[#17191F] uppercase tracking-wider">
-                  Chlorination Dosing Calculator
+                <h4 className="font-bold text-xs uppercase tracking-wider">
+                  Chlorination Dosing Helper
                 </h4>
               </div>
               <button
                 type="button"
                 onClick={() => setIsDosingModalOpen(false)}
-                className="text-[#687080] hover:text-[#17191F] p-1 rounded hover:bg-[#F1F3F7] transition-colors"
+                className="text-[#687080] hover:text-[#17191F] p-1 rounded-md hover:bg-[#F1F3F7]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -762,25 +913,25 @@ export const FieldWorkerPortal: React.FC<FieldWorkerPortalProps> = ({
                   step="1000"
                   value={tankCapacityLiters}
                   onChange={(e) => setTankCapacityLiters(parseInt(e.target.value) || 0)}
-                  className="w-full bg-white border border-[#E6E8ED] rounded-lg px-3 py-2 text-xs text-[#17191F] font-mono focus:border-[#3157D5] focus:outline-none focus:ring-1 focus:ring-[#3157D5]"
+                  className="w-full bg-[#F8F9FB] rounded-lg px-3 py-2 text-xs font-mono border border-[#E6E8ED] focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none"
                 />
               </div>
 
-              <div className="bg-[#F8F9FB] border border-[#E6E8ED] rounded-lg p-3 flex items-center justify-between">
+              <div className="surface-subtle rounded-lg p-3 flex items-center justify-between">
                 <span className="text-[#687080] text-xs">Recommended Bleach (33% Cl):</span>
                 <span className="font-mono font-bold text-base text-[#3157D5]">
                   {recommendedBleachGrams} grams
                 </span>
               </div>
 
-              <p className="text-[11px] text-[#687080] italic">
+              <p className="text-[10px] text-[#687080] italic">
                 *Based on CPHEEO rural drinking water guidelines (10 mg/L shock dose for disinfection).
               </p>
 
               <button
                 type="button"
                 onClick={() => setIsDosingModalOpen(false)}
-                className="w-full py-2 bg-[#3157D5] hover:bg-[#2545B0] text-white font-semibold text-xs rounded-lg transition-colors"
+                className="w-full h-9 bg-[#3157D5] hover:bg-[#2545B0] text-white font-semibold text-xs rounded-lg transition-colors"
               >
                 Done
               </button>
