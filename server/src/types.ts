@@ -52,6 +52,36 @@ export interface WaterSource {
   totalIncidentsCount: number;
   createdAt: string;
   updatedAt: string;
+  responsibleAuthority?: {
+    vwscSecretary: string;
+    panchayatPaniSamiti: string;
+    blockEngineer: string;
+    districtMission: string;
+    contactPhone?: string;
+  };
+  relatedReports?: CitizenReport[];
+  recentClusters?: IncidentCluster[];
+  inspectionHistory?: Array<{
+    clusterId: string;
+    date: string;
+    inspectorName: string;
+    status: string;
+    riskScore: number;
+    initialFTK?: any;
+    remedyApplied?: string;
+    resolutionDate?: string;
+    verifiedCompliance?: string;
+  }>;
+  resolutionHistory?: Array<{
+    clusterId: string;
+    completedAt: string;
+    verifiedByWorkerName: string;
+    remedyType: string;
+    actionTaken: string;
+    initialFTK?: any;
+    postRepairFTK?: any;
+    notes?: string;
+  }>;
 }
 
 export type IssueCategory =
@@ -94,6 +124,8 @@ export interface CitizenReport {
   assignedWorkerName?: string;
   reportedAt: string;
   syncSource: 'online' | 'offline_sync';
+  isPotentialDuplicate?: boolean;
+  duplicateOfReportId?: string;
 }
 
 export interface FTKTestData {
@@ -122,6 +154,44 @@ export interface IncidentResolution {
   completedAt: string;
 }
 
+export type ClusterStatus =
+  | 'active'
+  | 'pending'
+  | 'assigned'
+  | 'acknowledged'
+  | 'in_progress'
+  | 'repaired'
+  | 'verified_closed'
+  | 'cancelled';
+
+export interface IncidentTimestamps {
+  detectionTime: string;
+  clusteredTime: string;
+  assignmentTime?: string;
+  acknowledgementTime?: string;
+  arrivalOrStartTime?: string;
+  completionTime?: string;
+  verifiedClosedTime?: string;
+}
+
+export interface ResponseMetrics {
+  acknowledgementDelayMinutes?: number;
+  responseDurationHours?: number;
+  slaAdherence: boolean;
+  slaRemainingHours: number;
+}
+
+export interface SeverityFactorBreakdown {
+  populationAffectedScore: number;
+  waterQualityRiskScore: number;
+  clusterVelocityScore: number;
+  vulnerableDemographicScore: number;
+  evidenceConfidenceScore: number;
+  dataStatus: 'confirmed' | 'estimated' | 'unverified';
+  finalScore: number;
+  explanation: string;
+}
+
 export interface IncidentCluster {
   id: string; // e.g. "CLUST-2026-01"
   sourceId: string;
@@ -136,7 +206,7 @@ export interface IncidentCluster {
   riskScore: number; // 0 - 100
   riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   vulnerablePopulationTag: VulnerableTag;
-  status: 'active' | 'assigned' | 'in_progress' | 'repaired' | 'verified_closed';
+  status: ClusterStatus;
   slaHours: number;
   createdAt: string;
   slaDeadline: string;
@@ -144,6 +214,9 @@ export interface IncidentCluster {
   assignedWorkerName?: string;
   resolution?: IncidentResolution;
   closedAt?: string;
+  timestamps?: IncidentTimestamps;
+  metrics?: ResponseMetrics;
+  severityFactors?: SeverityFactorBreakdown;
   auditTrail: {
     step: number;
     title: string;
@@ -153,13 +226,113 @@ export interface IncidentCluster {
   }[];
 }
 
+export type WorkerSkill =
+  | 'ftk_testing'
+  | 'chlorination'
+  | 'pipeline_repair'
+  | 'pump_replacement'
+  | 'electrical_pumps';
+
+export type WorkerStatus = 'available' | 'busy' | 'off_duty';
+
 export interface FieldWorker {
-  id: string;
+  id: string; // e.g. "FW-101"
   name: string;
   role: string;
   phone: string;
   panchayat: string;
+  skills: WorkerSkill[];
+  status: WorkerStatus;
+  location: {
+    latitude: number;
+    longitude: number;
+    address: string;
+  };
   activeTasksCount: number;
   resolvedTasksCount: number;
+  updatedAt?: string;
 }
 
+export type EquipmentType =
+  | 'ftk_testing_kit'
+  | 'chlorination_dosing_unit'
+  | 'pipeline_welding_clamp'
+  | 'submersible_dewatering_pump'
+  | 'mobile_water_tanker';
+
+export interface EquipmentResource {
+  id: string; // e.g., "EQ-01"
+  name: string;
+  type: EquipmentType;
+  status: 'available' | 'allocated' | 'maintenance';
+  panchayat: string;
+  location: {
+    latitude: number;
+    longitude: number;
+    depotName: string;
+  };
+  allocatedToClusterId?: string;
+  allocatedToWorkerId?: string;
+  updatedAt: string;
+}
+
+export interface OperationalEscalation {
+  id: string; // e.g., "ESC-01"
+  clusterId: string;
+  type:
+    | 'unacknowledged_assignment'
+    | 'approaching_deadline'
+    | 'sla_overdue'
+    | 'severity_spike'
+    | 'ftk_verification_failed';
+  severity: 'WARNING' | 'CRITICAL';
+  message: string;
+  triggerTime: string;
+  resolved: boolean;
+  resolvedAt?: string;
+}
+
+export interface WorkerRecommendation {
+  workerId: string;
+  workerName: string;
+  matchScore: number;
+  distanceKm: number;
+  skillsMatched: WorkerSkill[];
+  reasons: string[];
+  workload: number;
+  isAvailable: boolean;
+}
+
+export type UserRole = 'admin' | 'field_inspector' | 'field_worker' | 'citizen';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  name: string;
+  role: UserRole;
+  phone?: string;
+  panchayat?: string;
+  workerId?: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
+export interface AnalyticsData {
+  totalSources: number;
+  safeSources: number;
+  sourceComplianceRatePct: number;
+  totalReports: number;
+  totalClusters: number;
+  activeClusters: number;
+  criticalClusters: number;
+  resolvedClusters: number;
+  resolutionRatePct: number;
+  escalationsCount: number;
+  availableEquipment: number;
+  allocatedEquipment: number;
+  activeWorkersCount: number;
+  availableWorkersCount: number;
+}

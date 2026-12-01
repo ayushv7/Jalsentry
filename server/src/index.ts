@@ -7,6 +7,9 @@ import clustersRouter from './routes/clusters';
 import workersRouter from './routes/workers';
 import authorityRouter from './routes/authority';
 import docsRouter from './routes/docs';
+import authRouter from './routes/auth';
+import intelligenceRouter from './routes/intelligence';
+import { authenticateToken } from './auth';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -15,6 +18,9 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+// Global authentication parser
+app.use(authenticateToken);
 
 // Request logger
 app.use((req, res, next) => {
@@ -29,6 +35,8 @@ app.use((req, res, next) => {
 });
 
 // Mount API routes
+app.use('/api/auth', authRouter);
+app.use('/api/intelligence', intelligenceRouter);
 app.use('/api/sources', sourcesRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/clusters', clustersRouter);
@@ -58,14 +66,19 @@ app.get('*', (req, res, next) => {
   const indexPath = path.join(clientDist, 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) {
-      res.status(200).send('JalSentry API is running on port ' + PORT + '. Vite frontend is running on port 5173.');
+      res.status(404).send('Not Found');
     }
   });
 });
 
 app.listen(PORT, () => {
-  console.log(`\n💧 JalSentry API Engine online at http://localhost:${PORT}`);
-  console.log(`📖 OpenAPI / Swagger Docs at http://localhost:${PORT}/api/docs`);
-  console.log(`✨ Geospatial PostGIS ST_DWithin & Risk Scoring active\n`);
+  console.log(`\n======================================================`);
+  console.log(`🛡️  JalSentry SIH 2026 Engine running on port ${PORT}`);
+  console.log(`📡 Healthcheck: http://localhost:${PORT}/api/health`);
+  console.log(`📚 API Docs:    http://localhost:${PORT}/api/docs`);
+  console.log(`🔐 Auth API:    http://localhost:${PORT}/api/auth/login`);
+  console.log(`🧠 Intelligence: http://localhost:${PORT}/api/intelligence/resources`);
+  console.log(`======================================================\n`);
 });
 
+export default app;
