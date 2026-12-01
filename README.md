@@ -1,149 +1,150 @@
-# JalSentry (FlowTrust) 💧
-### Community Water Quality Incident Reporting & Response Platform
-> **Smart India Hackathon 2026** • Problem Statement 54 (Software Category)  
-> **Team ID:** 54 • **Team Members:** Ayush | Hitesh Yadav | Abhiram  
-> *"From citizen report to verified resolution."*  
-> *"One source. One incident. One accountable resolution trail."*
+# JalSentry (जल प्रहरी)
+
+**Community Water Quality Incident Reporting & Response Platform**
+
+Built for **Smart India Hackathon 2026 — Problem Statement 54 (Software)**  
+Team 54: Ayush, Hitesh Yadav, Abhiram
 
 ---
 
-## 📌 Executive Overview
+## Why We Built This
 
-Across India, while over **15.89 Crore rural household tap-water connections** have been established (82.1% coverage under Jal Jeevan Mission), sustaining drinking water quality and accountability remains the primary challenge. 
+Rural drinking water schemes under the Jal Jeevan Mission have scaled physical tap connections rapidly, yet water quality complaints still get lost in informal WhatsApp groups or paper registers. When residents notice foul smell, discoloration, or pipe leakage near a school or standpost, there is rarely a clear link between the exact water source, the field test reading, and the person accountable for fixing it.
 
-**JalSentry** closes the loop between first citizen observation and certified field remediation by addressing the **4 Operational Gaps**:
+JalSentry connects citizens, field inspectors (*Jal Sahayaks*), and district water authorities on one shared workflow:
 
-1. **Fragmented Reporting**: Replaced informal WhatsApp / verbal complaints with a GPS, QR-tagged, and photo-verified citizen progressive web application.
-2. **Ambiguous Source Identification**: Standardized water source registries with QR placards and PostGIS `ST_DWithin` proximity detection.
-3. **Manual Prioritization**: Intelligent risk-scoring engine factoring contamination severity, vulnerable demographic centers (Schools, Anganwadis, PHCs), and report cluster velocity.
-4. **Uncertain Closure**: Mandatory on-site digital Field Test Kit (FTK) validation according to Indian Standard **BIS 10500 : 2012**, before/after photo evidence, and certified authority sign-off with citizen notification.
+1. **Report cleanly (even offline):** Citizens pick or scan a water source QR placard (or attach GPS coordinates), tag symptoms, and submit reports with photo evidence. Offline submissions queue in `localStorage` and batch-sync once connectivity returns.
+2. **Cluster without losing source identity:** Nearby complaints around the same tap or unregistered point are grouped using Haversine distance and PostGIS-style `ST_DWithin` logic without merging separate nearby assets together.
+3. **Prioritize transparently:** Every incident gets an explainable 0–100 risk score and SLA target based on population served, health risk, proximity to schools/Anganwadis/PHCs, complaint velocity, and evidence quality.
+4. **Verify before closing:** Field inspectors cannot close a ticket on guesswork—they must walk through the work-order lifecycle, log Field Test Kit (FTK) chemistry checked against **BIS 10500 : 2012** limits, apply a remedy, and pass post-repair potability verification before an authority signs off.
 
 ---
 
-## 🏗️ Technical Architecture (6-Layer Design)
+## Tech Stack
 
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Lucide icons, `qrcode` (dynamic placard PNG generation)
+- **Mapping:** Leaflet with free, unwatermarked OpenStreetMap, Esri World Light Gray Canvas, and OpenTopoMap tile layers
+- **Backend:** Node.js, Express, TypeScript, Zod request validation
+- **Auth & Security:** Node built-in `crypto` (`scrypt` salted password hashing + `timingSafeEqual`), HMAC-SHA256 bearer tokens, and role-based access control (`admin`, `field_inspector`, `field_worker`, `citizen`)
+- **Data Persistence & Geospatial Model:** Fast in-memory store backed by atomic JSON snapshots (`data/state.json`), with spatial helpers (`st_dwithin`, `calculateDistanceMeters`, bounding-box queries) structured to drop directly onto PostgreSQL + PostGIS in production.
+
+---
+
+## How the Core Logic Works
+
+### 1. Source-Isolated Spatial Clustering (`server/src/geo.ts`, `server/src/db.ts`)
+- Distances are computed with the **Haversine great-circle formula** ($R = 6,371,000\text{ m}$) via `calculateDistanceMeters` and `st_dwithin(a, b, radiusMeters)`.
+- The clustering radius defaults to **150m** and can be adjusted live on the map (`50m`, `100m`, `150m`, `250m`).
+- **No blind merging:** Reports linked to different registered water sources (e.g., a school handpump and a nearby public standpost 40m apart) stay isolated in separate incident clusters so asset accountability stays intact. Only reports for the *same* `sourceId` or unregistered GPS points within the buffer cluster together.
+- **Duplicate flagging:** Submissions from the same phone number within 2 hours, or within 30m with overlapping symptoms, are flagged (`isPotentialDuplicate`) instead of inflating active incident severity counts.
+
+### 2. Explainable Risk Scoring & SLA Engine (`server/src/intelligence.ts`)
+Each cluster is scored out of 100 across five explicit factors:
+- **Population served** (up to 25 pts)
+- **Water quality & biohazard symptoms** (up to 30 pts — acute health symptoms and sewage cross-contamination weigh highest)
+- **Vulnerable facility exposure** (up to 20 pts — Primary Health Centers, Anganwadis, Schools)
+- **Cluster report velocity** (up to 15 pts)
+- **Verification & media confidence** (up to 10 pts)
+
+Thresholds assign automatic SLAs: `>= 80` **CRITICAL** (18h), `>= 60` **HIGH** (24h), `>= 40` **MEDIUM** (48h), `< 40` **LOW** (72h). An escalation scanner flags overdue tickets, unacknowledged assignments (>2h), and critical tasks within 4 hours of breach.
+
+### 3. Worker Dispatch Ranking & Authoritative Profile Sync
+- `recommendWorkersForIncident` ranks inspectors out of 100% using **required domain skills** (`ftk_testing`, `chlorination`, `pipeline_repair`, `pump_replacement` — 40 pts), **Haversine travel distance** from station coordinates (35 pts), and **active workload/availability** (25 pts).
+- Workers are referenced everywhere by stable ID (`FW-101`, `FW-102`, etc.). Updating a worker's profile propagates their updated name across linked clusters, citizen reports, user accounts, and audit trails without overwriting historical logs.
+- Depot equipment allocation checks availability atomically and rejects double-bookings with `409 Conflict`.
+
+### 4. BIS 10500 : 2012 FTK Evaluation & Work-Order State Machine (`server/src/scoring.ts`)
+- Valid transitions are strictly enforced: `pending` → `assigned` → `acknowledged` → `in_progress` → `repaired` → `verified_closed` (or reopened to `in_progress` if post-repair potability fails).
+- Field FTK submissions validate:
+  - **pH:** `6.5 – 8.5`
+  - **Turbidity:** `<= 5.0 NTU`
+  - **TDS:** `<= 1000 mg/L` (desirable `< 500 mg/L`)
+  - **Free Residual Chlorine:** `>= 0.2 mg/L`
+  - **Coliform / H2S:** `Negative` (0 tolerance — positive triggers `BIOHAZARD_CONTAMINATED`)
+  - **Nitrate:** `<= 45 mg/L` | **Fluoride:** `<= 1.5 mg/L`
+- Includes a CPHEEO 10 ppm shock-chlorination dosing helper to calculate required bleaching powder weight by tank capacity.
+
+---
+
+## Project Structure
+
+```text
+jalsentry/
+├── client/                  # React + Vite + Tailwind + Leaflet frontend
+│   └── src/
+│       ├── components/      # CitizenPortal, FieldWorkerPortal, AuthorityDashboard,
+│       │                    # InteractiveMap, SourceDetailModal, SourceRegistryModal, LoginPage, Toast
+│       ├── services/api.ts  # Typed REST client + localStorage offline queue
+│       └── types.ts
+├── server/                  # Express + TypeScript backend
+│   └── src/
+│       ├── auth.ts          # scrypt hashing, HMAC-SHA256 JWT, RBAC middleware
+│       ├── db.ts            # Authoritative store, JSON snapshot, ST_DWithin clustering
+│       ├── geo.ts           # Haversine distance & ST_DWithin spatial helpers
+│       ├── intelligence.ts  # Multi-factor severity, dispatch ranking, state machine, escalations
+│       ├── scoring.ts       # BIS 10500 : 2012 FTK evaluator
+│       ├── validation.ts    # Zod schemas
+│       └── routes/          # auth, sources, reports, clusters, workers, intelligence, authority, docs
+└── scratch/                 # Geospatial API checks and headless visual QA script
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        LAYER 1: CLIENT PORTALS                         │
-│  📱 Citizen PWA            🛠️ Field Worker FTK       🏛️ Authority Map  │
-│  (GPS, QR, Offline Queue)   (Checklist, BIS 10500)    (SLA, Clusters)  │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ REST / JSON (Zod Validated)
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                  LAYER 2: BACKEND ENGINE (Node.js 24)                  │
-│  • PostGIS ST_DWithin Clustering  • Multi-factor Risk Scoring Engine   │
-│  • SLA Countdown & Escalations    • OpenAPI 3.0 / Swagger Interactive  │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                 LAYER 3 & 4: DATA & OFFLINE RESILIENCE                 │
-│  • PostgreSQL / SQLite In-Memory  • Local Offline Queue (Simulated)    │
-│  • Water Asset Geometries         • Photo & Evidence Cloud Storage     │
-└────────────────────────────────────────────────────────────────────────┘
-```
 
 ---
 
-## 🔄 The 9-Step Accountable Resolution Journey
-
-Every report flows through an immutable, traceable lifecycle:
-
-1. **REPORT**: Citizen notices water anomaly (odour, turbid rust, chemical taste, sewage leak, illness) and files report.
-2. **IDENTIFY**: Scanned QR tag or automatic GPS coordinates link report to a specific Gram Panchayat water asset.
-3. **EVIDENCE**: Geotagged photograph, timestamp, and severity rating are recorded.
-4. **GROUP**: PostGIS `ST_DWithin` detects and clusters multiple complaints within 150m into a single high-priority zone.
-5. **PRIORITIZE**: Risk scoring formula (0–100) dynamically evaluates health threat, school vicinity, and sets target SLA (18h for Critical).
-6. **ACTION**: Water Authority dispatches certified Field Worker (*Jal Sahayak*).
-7. **VERIFY**: Worker arrives on-site and performs digital **Field Test Kit (FTK)** parameters (pH, Turbidity, TDS, Free Chlorine, H2S Coliform).
-8. **CLOSURE**: Corrective action executed (shock chlorination, pipeline clamp) followed by post-repair FTK testing proving water is safe.
-9. **INFORM**: District Executive Engineer approves verified closure; automated resolution update broadcasted to citizens.
-
----
-
-## 🧪 BIS 10500 : 2012 Drinking Water Quality Parameters
-
-The platform's digital FTK engine evaluates field readings against standard Indian limits:
-
-| Parameter | Permissible Limit | JalSentry Evaluation Rule |
-| :--- | :--- | :--- |
-| **pH** | 6.5 – 8.5 | Alert if `< 6.5` (Acidic) or `> 8.5` (Alkaline) |
-| **Turbidity** | Max 5.0 NTU | Alert if `> 5.0 NTU` |
-| **Total Dissolved Solids (TDS)**| < 500 mg/L | Alert if `> 1000 mg/L` |
-| **Free Residual Chlorine** | Min 0.2 mg/L | **Non-compliant if `< 0.2 mg/L`** (Insufficient disinfection) |
-| **H2S / Coliform Vial** | 0 CFU / 100 ml | **BIOHAZARD ALERT if `Positive`** (Faecal contamination) |
-| **Nitrate** | Max 45 mg/L | Alert if `> 45 mg/L` |
-| **Fluoride** | Max 1.5 mg/L | Alert if `> 1.5 mg/L` |
-
----
-
-## 🚀 Quick Start Guide
+## Running Locally
 
 ### Prerequisites
-- Node.js 20+ (Node.js 24 LTS recommended)
-- npm 10+
+- **Node.js 20+** (tested on Node 24)
+- **npm 10+**
 
-### Installation & Execution
+### Setup & Development
 
-1. **Clone repository & install dependencies:**
+1. **Install dependencies for both client and server:**
    ```bash
    npm run install:all
    ```
 
-2. **Start the complete platform (Backend + Frontend simultaneously):**
+2. **Start both dev servers concurrently:**
    ```bash
    npm run dev
    ```
+   - Frontend: `http://localhost:5173`
+   - Backend API: `http://localhost:5000`
+   - Interactive API Docs: `http://localhost:5000/api/docs`
+   - Healthcheck: `http://localhost:5000/api/health`
 
-3. **Or build and run single unified production server:**
+3. **Production build & run:**
    ```bash
    npm run build
    npm start
    ```
 
-4. **Access the platform in your browser:**
-   - **Frontend Application & Persona Switcher:** `http://localhost:5173` (or `http://localhost:5000`)
-   - **Interactive OpenAPI / Swagger Documentation:** `http://localhost:5000/api/docs`
-   - **API Healthcheck:** `http://localhost:5000/api/health`
+### Tests & Verification
 
-5. **Run automated end-to-end verification test suite:**
-   ```bash
-   npm test
-   ```
+```bash
+# Server platform integration checks
+npm test
 
----
-
-## 🎯 Evaluator Demo Walkthrough
-
-### 1. Citizen Portal
-- Switch to the **Citizen PWA** tab from the top navigation.
-- Click on one of the quick preset water points (e.g. `JS-RAJ-1084` or `JS-DEL-0412`).
-- Select water problems (e.g., *Discoloration* and *Foul Odour*).
-- Notice the photographic evidence selector with real field images.
-- Toggle the **Offline Mode** switch in the top bar to simulate low village connectivity; submit the report and observe it queued locally. Toggle back to **Live Sync** and click **Sync** to watch it cluster seamlessly!
-- Switch to the **Track Status** tab and enter `REP-2026-101` to view the 9-step resolution journey.
-
-### 2. Field Worker Portal
-- Switch to **Field Inspector** tab.
-- Select work order `CLUST-2026-01` (assigned to *Sunita Meena*).
-- Observe the live **Digital FTK Testing Form** pre-loaded with BIS 10500 parameters.
-- Notice instant compliance warnings for high pH, high turbidity, and Coliform contamination.
-- Inspect the corrective remediation form (Shock Chlorination, pipeline joint repair) and post-repair proof photo.
-- Click **Submit Field FTK & Request Certified Resolution Sign-Off**.
-
-### 3. Authority Command Center
-- Switch to **Command Center** tab.
-- Review executive KPI tiles: Monitored Sources, Potability Index %, Active Clusters, and SLA warnings.
-- Interact with the **Geospatial Map** showing dark CartoDB tiles and 150m `ST_DWithin` radius circles.
-- Click **Sign-Off Closure** on any repaired work order to review before/after FTK chemistry and grant official district sign-off.
-- Click **Source QR Registry** to generate, view, and print official branded **Jal Jeevan Mission QR Placards** with downloadable PNGs!
-- Click **Export JJM CSV** to instantly download compliance audit spreadsheets.
+# Geospatial clustering, filters, coordinate validation & source details checks
+node scratch/verify_geospatial.js
+```
 
 ---
 
-## 🏆 Smart India Hackathon 2026 Alignment
+## Demo Accounts
 
-- **SDG 6**: Clean Water and Sanitation
-- **SDG 3**: Good Health and Well-Being
-- **SDG 11**: Sustainable Cities and Communities
-- **Scale Model**: Adaptable from single Gram Panchayat up to all **264,211 Gram Panchayats** across India.
+All accounts are seeded in `server/src/auth.ts` for evaluation:
 
+| Role | Email | Password | Mapped Worker |
+| :--- | :--- | :--- | :--- |
+| **Authority Admin** | `admin@jalsentry.gov.in` | `admin123` | — |
+| **Field Inspector** | `inspector@jalsentry.gov.in` | `inspector123` | `FW-102` (Sunita Meena) |
+| **Field Worker** | `worker@jalsentry.gov.in` | `worker123` | `FW-101` (Ramesh Kumar) |
+| **Citizen** | `citizen@jalsentry.gov.in` | `citizen123` | — |
+
+---
+
+## Quick Walkthrough
+
+1. **Citizen PWA:** Select a preset source like `JS-RAJ-1084` (Chaupal Standpost), report symptoms, or toggle **Offline** in the top bar to queue a report locally and sync it back online. Track any report (e.g., `REP-2026-101`) step by step.
+2. **Field Inspector:** Open work order `CLUST-2026-01`, step through Acknowledge → Arrive On-Site, inspect live BIS 10500 compliance flags in the FTK colorimetric bench, calculate bleach dosage, and submit remediation + post-repair verification.
+3. **Command Center:** Filter active clusters by risk/status, source type, date range, or State → District → Gram Panchayat; adjust the `ST_DWithin` buffer (`50m–250m`) directly on the OpenStreetMap canvas; click any source pin to open its QR placard, responsible VWSC/PHED hierarchy, and historical FTK/remedy records; or export CSV compliance reports.
