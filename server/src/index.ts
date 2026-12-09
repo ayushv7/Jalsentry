@@ -14,8 +14,12 @@ import { authenticateToken } from './auth';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+const corsOrigin =
+  process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()).filter(Boolean) ??
+  (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+
 // Middlewares
-app.use(cors());
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 

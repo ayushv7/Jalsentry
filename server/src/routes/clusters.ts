@@ -1,9 +1,27 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
+import { canActOnWorkOrder, requireAuth, requireRole } from '../auth';
 import { FieldVerificationSubmissionSchema } from '../validation';
 import { z } from 'zod';
 
 const router = Router();
+
+// Only the worker assigned to the work order, or an admin, may move it through the field lifecycle.
+function requireWorkOrderAccess(req: Request, res: Response, next: NextFunction) {
+  const cluster = db.getClusterById(req.params.id);
+  if (!cluster) {
+    return res.status(404).json({ success: false, message: `Cluster ${req.params.id} not found.` });
+  }
+  if (!canActOnWorkOrder(req.user!, cluster.assignedWorkerId)) {
+    return res.status(403).json({ success: false, error: 'Only the assigned field worker or an administrator can update this work order.' });
+  }
+  next();
+}
+
+function actingWorkerId(req: Request): string | undefined {
+  if (req.user?.role !== 'admin') return req.user?.workerId;
+  return req.body.workerId || db.getClusterById(req.params.id)?.assignedWorkerId;
+}
 
 // GET all incident clusters (with operational filters and configurable radius)
 router.get('/', (req: Request, res: Response) => {
@@ -88,7 +106,7 @@ const AssignSchema = z.object({
   workerId: z.string().min(1, 'Worker ID is required'),
 });
 
-router.post('/:id/assign', (req: Request, res: Response) => {
+router.post('/:id/assign', requireAuth, requireRole(['admin']), (req: Request, res: Response) => {
   const parseResult = AssignSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({ success: false, errors: parseResult.error.format() });
@@ -111,8 +129,8 @@ router.post('/:id/assign', (req: Request, res: Response) => {
 });
 
 // POST acknowledge assignment (Worker state machine transition)
-router.post('/:id/acknowledge', (req: Request, res: Response) => {
-  const workerId = req.body.workerId || req.user?.workerId;
+router.post('/:id/acknowledge', requireAuth, requireWorkOrderAccess, (req: Request, res: Response) => {
+  const workerId = actingWorkerId(req);
   if (!workerId) {
     return res.status(400).json({ success: false, error: 'workerId is required' });
   }
@@ -133,8 +151,8 @@ router.post('/:id/acknowledge', (req: Request, res: Response) => {
 });
 
 // POST mark task in progress / arrived on-site
-router.post('/:id/start-progress', (req: Request, res: Response) => {
-  const workerId = req.body.workerId || req.user?.workerId;
+router.post('/:id/start-progress', requireAuth, requireWorkOrderAccess, (req: Request, res: Response) => {
+  const workerId = actingWorkerId(req);
   if (!workerId) {
     return res.status(400).json({ success: false, error: 'workerId is required' });
   }
@@ -155,14 +173,17 @@ router.post('/:id/start-progress', (req: Request, res: Response) => {
 });
 
 // POST submit field inspection, FTK results, and maintenance remedy
-router.post('/:id/resolve', (req: Request, res: Response) => {
+router.post('/:id/resolve', requireAuth, requireWorkOrderAccess, (req: Request, res: Response) => {
   const parseResult = FieldVerificationSubmissionSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({ success: false, errors: parseResult.error.format() });
   }
 
+  const submission =
+    req.user!.role === 'admin' ? parseResult.data : { ...parseResult.data, workerId: req.user!.workerId ?? parseResult.data.workerId };
+
   try {
-    const updated = db.submitFieldInspectionAndFTK(req.params.id, parseResult.data);
+    const updated = db.submitFieldInspectionAndFTK(req.params.id, submission);
     if (!updated) {
       return res.status(404).json({ success: false, message: `Cluster ${req.params.id} not found.` });
     }
@@ -182,7 +203,7 @@ const VerifyCloseSchema = z.object({
   approvedBy: z.string().min(1).default('Executive Engineer (District)'),
 });
 
-router.post('/:id/verify-close', (req: Request, res: Response) => {
+router.post('/:id/verify-close', requireAuth, requireRole(['admin']), (req: Request, res: Response) => {
   const parseResult = VerifyCloseSchema.safeParse(req.body);
   const approvedBy = parseResult.success ? parseResult.data.approvedBy : 'Executive Engineer';
 

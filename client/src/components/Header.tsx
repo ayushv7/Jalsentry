@@ -1,230 +1,175 @@
 import React from 'react';
-import {
-  Droplets,
-  Smartphone,
-  Wrench,
-  ShieldAlert,
-  Wifi,
-  WifiOff,
-  RotateCcw,
-  BookOpen,
-  Languages,
-  LogOut,
-  LogIn,
-} from 'lucide-react';
-import { AuthUser } from '../types';
+import { BookOpen, Droplets, Languages, LogIn, LogOut, RefreshCw, RotateCcw, ShieldAlert, Smartphone, Wifi, WifiOff, Wrench } from 'lucide-react';
+import { useTheme } from '../lib/theme';
+import { THEME_ICONS } from './themeIcons';
+import type { AuthUser } from '../types';
+import { cn, focusRing } from '../lib/cn';
+import { useT } from '../i18n';
+import { Button, IconButton, SegmentedControl } from './ui';
+import { HeaderMenu } from './HeaderMenu';
 
-export type ActivePersona = 'citizen' | 'field_worker' | 'authority' | 'login';
-export type Language = 'en' | 'hi';
+export type ActivePersona = 'citizen' | 'field_worker' | 'authority';
 
 interface HeaderProps {
   activePersona: ActivePersona;
   onSelectPersona: (persona: ActivePersona) => void;
   isOffline: boolean;
-  onToggleOffline: () => void;
+  isSimulatingOffline: boolean;
+  onToggleSimulateOffline: () => void;
   offlineQueueCount: number;
   onSyncOffline: () => void;
   onResetDemo: () => void;
   isSyncing: boolean;
-  language: Language;
-  onToggleLanguage: () => void;
   currentUser: AuthUser | null;
   onOpenLogin: () => void;
   onLogout: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  activePersona,
-  onSelectPersona,
-  isOffline,
-  onToggleOffline,
-  offlineQueueCount,
-  onSyncOffline,
-  onResetDemo,
-  isSyncing,
-  language,
-  onToggleLanguage,
-  currentUser,
-  onOpenLogin,
-  onLogout,
-}) => {
-  return (
-    <header className="sticky top-0 z-40 bg-white border-b border-[#E6E8ED]">
-      {/* Top Symmetrical Micro-Bar */}
-      <div className="bg-[#F8F9FB] border-b border-[#E6E8ED]/60 px-4 h-7 flex items-center text-[11px] text-[#687080]">
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3157D5]"></span>
-            <span className="font-semibold text-[#17191F]">Smart India Hackathon 2026 • PS 54</span>
-            <span className="text-[#D1D5DB] hidden sm:inline">•</span>
-            <span className="text-[#687080] hidden sm:inline">Team 54: Ayush · Hitesh · Abhiram</span>
-          </div>
+export const Header: React.FC<HeaderProps> = (props) => {
+  const {
+    activePersona,
+    onSelectPersona,
+    isOffline,
+    isSimulatingOffline,
+    onToggleSimulateOffline,
+    offlineQueueCount,
+    onSyncOffline,
+    onResetDemo,
+    isSyncing,
+    currentUser,
+    onOpenLogin,
+    onLogout,
+  } = props;
+  const { t, lang, toggleLang } = useT();
+  const { preference, cyclePreference } = useTheme();
 
-          <div className="flex items-center gap-3">
-            <span className="text-[#8C93A0] font-mono hidden md:inline text-[10px]">
-              Coverage: 264,211 Gram Panchayats
+  const responsiveLabel = (short: string, long: string) => (
+    <>
+      <span className="sm:hidden">{short}</span>
+      <span className="hidden sm:inline">{long}</span>
+    </>
+  );
+
+  const personaOptions = [
+    { value: 'citizen' as const, label: responsiveLabel(t('persona.citizenShort'), t('persona.citizen')), icon: Smartphone },
+    { value: 'field_worker' as const, label: responsiveLabel(t('persona.fieldShort'), t('persona.field')), icon: Wrench },
+    { value: 'authority' as const, label: responsiveLabel(t('persona.authorityShort'), t('persona.authority')), icon: ShieldAlert },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-surface">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => onSelectPersona('citizen')}
+            aria-label={t('header.home')}
+            className={cn('flex shrink-0 items-center gap-2 rounded-lg', focusRing)}
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-subtle text-primary">
+              <Droplets className="h-5 w-5" aria-hidden="true" />
             </span>
-            <button
-              onClick={onToggleLanguage}
-              className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-[#687080] hover:text-[#17191F] transition-colors"
+            <span className="text-base font-bold text-fg">
+              Jal<span className="text-primary">Sentry</span>
+            </span>
+            <span lang="hi" className="hidden text-xs font-medium text-muted xl:inline">
+              जल प्रहरी
+            </span>
+          </button>
+
+          <SegmentedControl
+            className="hidden md:block"
+            label={t('persona.switcher')}
+            options={personaOptions}
+            value={activePersona}
+            onChange={onSelectPersona}
+          />
+
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                'hidden items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium lg:inline-flex',
+                isOffline ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'
+              )}
             >
-              <Languages className="w-3 h-3 text-[#3157D5]" />
-              <span>{language === 'en' ? 'हिन्दी' : 'English'}</span>
-            </button>
+              {isOffline ? <WifiOff className="h-3 w-3" aria-hidden="true" /> : <Wifi className="h-3 w-3" aria-hidden="true" />}
+              {isOffline ? t('header.offline') : t('header.online')}
+            </span>
+
+            <div className="hidden items-center gap-1 xl:flex">
+              <Button
+                size="sm"
+                variant={isSimulatingOffline ? 'primary' : 'ghost'}
+                icon={WifiOff}
+                aria-pressed={isSimulatingOffline}
+                onClick={onToggleSimulateOffline}
+              >
+                {t('header.simulateOffline')}
+              </Button>
+              {offlineQueueCount > 0 && !isOffline && (
+                <Button size="sm" variant="primary" icon={RefreshCw} disabled={isSyncing} onClick={onSyncOffline}>
+                  {t('header.syncQueue', { count: offlineQueueCount })}
+                </Button>
+              )}
+              <a
+                href="/api/docs"
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t('header.apiDocs')}
+                title={t('header.apiDocs')}
+                className={cn('inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-fg', focusRing)}
+              >
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <IconButton icon={RotateCcw} label={t('header.resetDemo')} size="sm" onClick={onResetDemo} />
+              <IconButton icon={Languages} label={lang === 'en' ? 'हिन्दी' : 'English'} size="sm" onClick={toggleLang} />
+              <IconButton
+                icon={THEME_ICONS[preference]}
+                label={t('header.theme', { mode: t(`theme.${preference}`) })}
+                size="sm"
+                onClick={cyclePreference}
+              />
+              {currentUser ? (
+                <div className="ml-2 flex items-center gap-2 border-l border-border pl-3">
+                  <div className="min-w-0 text-right">
+                    <p className="max-w-[10rem] truncate text-sm font-semibold text-fg">{currentUser.name}</p>
+                    <p className="text-xs text-muted">{t(`role.${currentUser.role}`)}</p>
+                  </div>
+                  <IconButton icon={LogOut} label={t('header.signOut')} size="sm" onClick={onLogout} />
+                </div>
+              ) : (
+                <Button size="sm" variant="primary" icon={LogIn} className="ml-2" onClick={onOpenLogin}>
+                  {t('header.signIn')}
+                </Button>
+              )}
+            </div>
+
+            <div className="xl:hidden">
+              <HeaderMenu
+                isOffline={isOffline}
+                isSimulatingOffline={isSimulatingOffline}
+                onToggleSimulateOffline={onToggleSimulateOffline}
+                offlineQueueCount={isOffline ? 0 : offlineQueueCount}
+                onSyncOffline={onSyncOffline}
+                isSyncing={isSyncing}
+                onResetDemo={onResetDemo}
+                currentUser={currentUser}
+                onOpenLogin={onOpenLogin}
+                onLogout={onLogout}
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Flat Navigation Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 gap-4">
-          {/* Logo & Platform Name */}
-          <div
-            onClick={() => onSelectPersona('citizen')}
-            className="flex items-center gap-2 cursor-pointer select-none"
-          >
-            <div className="w-7 h-7 rounded-lg bg-[#3157D5]/10 flex items-center justify-center text-[#3157D5]">
-              <Droplets className="w-4 h-4" />
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-bold text-base tracking-tight text-[#17191F]">
-                Jal<span className="text-[#3157D5]">Sentry</span>
-              </span>
-              <span className="text-[11px] text-[#8C93A0] font-medium hidden sm:inline">
-                जल प्रहरी
-              </span>
-            </div>
-          </div>
-
-          {/* Symmetrical Persona Switcher Tabs - Height 36px (h-9) */}
-          <div className="flex items-center p-0.5 bg-[#F1F3F7] rounded-xl h-9">
-            <button
-              onClick={() => onSelectPersona('citizen')}
-              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium transition-all ${
-                activePersona === 'citizen'
-                  ? 'bg-white text-[#17191F] font-semibold shadow-xs'
-                  : 'text-[#687080] hover:text-[#17191F]'
-              }`}
-            >
-              <Smartphone className={`w-3.5 h-3.5 ${activePersona === 'citizen' ? 'text-[#3157D5]' : 'text-[#8C93A0]'}`} />
-              <span className="hidden sm:inline">Citizen PWA</span>
-              <span className="sm:hidden">Citizen</span>
-            </button>
-
-            <button
-              onClick={() => onSelectPersona('field_worker')}
-              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium transition-all ${
-                activePersona === 'field_worker'
-                  ? 'bg-white text-[#17191F] font-semibold shadow-xs'
-                  : 'text-[#687080] hover:text-[#17191F]'
-              }`}
-            >
-              <Wrench className={`w-3.5 h-3.5 ${activePersona === 'field_worker' ? 'text-[#3157D5]' : 'text-[#8C93A0]'}`} />
-              <span className="hidden sm:inline">Field Inspector</span>
-              <span className="sm:hidden">Inspector</span>
-            </button>
-
-            <button
-              onClick={() => onSelectPersona('authority')}
-              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium transition-all ${
-                activePersona === 'authority'
-                  ? 'bg-white text-[#17191F] font-semibold shadow-xs'
-                  : 'text-[#687080] hover:text-[#17191F]'
-              }`}
-            >
-              <ShieldAlert className={`w-3.5 h-3.5 ${activePersona === 'authority' ? 'text-[#3157D5]' : 'text-[#8C93A0]'}`} />
-              <span className="hidden sm:inline">Command Center</span>
-              <span className="sm:hidden">Command</span>
-            </button>
-          </div>
-
-          {/* Actions & Session Controls */}
-          <div className="flex items-center gap-2">
-            {/* Offline Simulation Toggle */}
-            <button
-              onClick={onToggleOffline}
-              title={isOffline ? 'Offline mode active (cached locally)' : 'Simulate rural offline mode'}
-              className={`flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-mono transition-all ${
-                isOffline
-                  ? 'bg-[#FEF7EC] text-[#B7791F]'
-                  : 'bg-[#F1F3F7] text-[#16845B] hover:bg-[#EBF7F2]'
-              }`}
-            >
-              {isOffline ? (
-                <>
-                  <WifiOff className="w-3 h-3 text-[#B7791F]" />
-                  <span className="hidden md:inline">Offline</span>
-                </>
-              ) : (
-                <>
-                  <Wifi className="w-3 h-3 text-[#16845B]" />
-                  <span className="hidden md:inline">Online</span>
-                </>
-              )}
-            </button>
-
-            {offlineQueueCount > 0 && !isOffline && (
-              <button
-                onClick={onSyncOffline}
-                disabled={isSyncing}
-                className="flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-semibold bg-[#3157D5] text-white hover:bg-[#2545B0] transition-colors"
-              >
-                <span>Sync ({offlineQueueCount})</span>
-              </button>
-            )}
-
-            <a
-              href="http://localhost:5000/api/docs"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden lg:flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-mono text-[#687080] bg-[#F1F3F7] hover:text-[#17191F] transition-colors"
-            >
-              <BookOpen className="w-3 h-3 text-[#3157D5]" />
-              <span>API</span>
-            </a>
-
-            <button
-              onClick={onResetDemo}
-              title="Reset demo data to initial parameters"
-              className="p-1.5 h-8 w-8 rounded-lg flex items-center justify-center text-[#8C93A0] hover:text-[#C53B42] hover:bg-[#FDE8E9] transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Auth Session Button / Badge */}
-            {currentUser ? (
-              <div className="flex items-center gap-1.5 pl-1 border-l border-[#E6E8ED]/80">
-                <div
-                  title={`Logged in as ${currentUser.name} (${currentUser.role})`}
-                  className="hidden md:flex items-center gap-2 px-2.5 h-8 rounded-lg bg-[#F8F9FB] border border-[#E6E8ED] text-xs"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[#16845B]"></span>
-                  <span className="font-semibold text-[#17191F] text-xs">
-                    {currentUser.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-[#8C93A0] uppercase">
-                    {currentUser.role.replace('_', ' ')}
-                  </span>
-                </div>
-
-                <button
-                  onClick={onLogout}
-                  title="Sign Out"
-                  className="p-1.5 h-8 w-8 rounded-lg flex items-center justify-center text-[#8C93A0] hover:text-[#C53B42] hover:bg-[#FDE8E9] transition-colors"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={onOpenLogin}
-                className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-[#3157D5] hover:bg-[#2545B0] text-white text-xs font-semibold transition-all shadow-xs"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Sign In</span>
-              </button>
-            )}
-          </div>
+        <div className="pb-3 md:hidden">
+          <SegmentedControl
+            fullWidth
+            size="lg"
+            label={t('persona.switcher')}
+            options={personaOptions}
+            value={activePersona}
+            onChange={onSelectPersona}
+          />
         </div>
       </div>
     </header>

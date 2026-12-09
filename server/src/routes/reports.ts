@@ -1,11 +1,21 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../db';
 import { CitizenReportSchema, BatchOfflineSyncSchema } from '../validation';
+import { requireAuth, requireRole } from '../auth';
+import { reportLimiter } from '../rateLimit';
 
 const router = Router();
 
-// GET all reports (with operational & date filtering)
-router.get('/', (req: Request, res: Response) => {
+const STAFF_ROLES = ['admin', 'field_inspector', 'field_worker'] as const;
+
+function maskPhone(phone?: string): string | undefined {
+  if (!phone) return phone;
+  const digits = phone.replace(/\D/g, '');
+  return digits.length > 4 ? `••••• ${digits.slice(-4)}` : '••••';
+}
+
+// GET all reports (staff only: contains reporter contact details)
+router.get('/', requireAuth, requireRole([...STAFF_ROLES]), (req: Request, res: Response) => {
   const { sourceId, status, severity, panchayat, startDate, endDate, unverifiedOnly } = req.query;
   let reports = db.getReports();
 
@@ -62,10 +72,12 @@ router.get('/:id', (req: Request, res: Response) => {
   const cluster = report.clusterId ? db.getClusterById(report.clusterId) : null;
   const source = report.sourceId ? db.getSourceById(report.sourceId) : null;
 
+  const isStaff = !!req.user && (STAFF_ROLES as readonly string[]).includes(req.user.role);
   res.json({
     success: true,
     data: {
       ...report,
+      reporterPhone: isStaff ? report.reporterPhone : maskPhone(report.reporterPhone),
       cluster,
       source,
     },
@@ -73,7 +85,7 @@ router.get('/:id', (req: Request, res: Response) => {
 });
 
 // POST submit a citizen report (triggers ST_DWithin clustering & risk score)
-router.post('/', (req: Request, res: Response) => {
+router.post('/', reportLimiter, (req: Request, res: Response) => {
   const parseResult = CitizenReportSchema.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ success: false, errors: parseResult.error.format() });
@@ -97,7 +109,7 @@ router.post('/', (req: Request, res: Response) => {
 });
 
 // POST batch offline sync (offline-first simulation)
-router.post('/sync-offline', (req: Request, res: Response) => {
+router.post('/sync-offline', reportLimiter, (req: Request, res: Response) => {
   const parseResult = BatchOfflineSyncSchema.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ success: false, errors: parseResult.error.format() });

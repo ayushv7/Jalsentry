@@ -17,6 +17,7 @@ import {
   canTransitionCluster,
   checkClusterEscalations,
 } from './intelligence';
+import { shiftSeedTimes } from './format';
 import { UserAccount, SEED_USERS } from './auth';
 
 // Seed Water Sources
@@ -652,7 +653,7 @@ const SEED_REPORTS: CitizenReport[] = [
   },
 ];
 
-const DATA_DIR = path.resolve(__dirname, '../../data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, '../../data');
 const DATA_FILE = path.join(DATA_DIR, 'state.json');
 
 class InMemoryStore {
@@ -721,11 +722,12 @@ class InMemoryStore {
   }
 
   reset(persistToDisk: boolean = true) {
-    this.sources = JSON.parse(JSON.stringify(SEED_SOURCES));
-    this.reports = JSON.parse(JSON.stringify(SEED_REPORTS));
-    this.clusters = JSON.parse(JSON.stringify(SEED_CLUSTERS));
-    this.workers = JSON.parse(JSON.stringify(SEED_WORKERS));
-    this.equipment = JSON.parse(JSON.stringify(SEED_EQUIPMENT));
+    const now = Date.now();
+    this.sources = shiftSeedTimes(SEED_SOURCES, now);
+    this.reports = shiftSeedTimes(SEED_REPORTS, now);
+    this.clusters = shiftSeedTimes(SEED_CLUSTERS, now);
+    this.workers = shiftSeedTimes(SEED_WORKERS, now);
+    this.equipment = shiftSeedTimes(SEED_EQUIPMENT, now);
     this.users = JSON.parse(JSON.stringify(SEED_USERS));
     if (persistToDisk) {
       this.persist();

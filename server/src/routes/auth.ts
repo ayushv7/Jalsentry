@@ -1,11 +1,12 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../db';
 import { verifyPassword, generateToken, requireAuth } from '../auth';
+import { loginLimiter } from '../rateLimit';
 
 const router = Router();
 
 // POST /api/auth/login
-router.post('/login', (req: Request, res: Response) => {
+router.post('/login', loginLimiter, (req: Request, res: Response) => {
   const { username, password } = req.body;
 
   if (!username || !password) {

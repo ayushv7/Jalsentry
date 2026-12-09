@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../db';
+import { requireAuth, requireRole } from '../auth';
 import { WaterSourceCreationSchema } from '../validation';
 
 const router = Router();
@@ -77,7 +78,7 @@ router.get('/:id', (req: Request, res: Response) => {
 });
 
 // POST create new water source
-router.post('/', (req: Request, res: Response) => {
+router.post('/', requireAuth, requireRole(['admin']), (req: Request, res: Response) => {
   const parseResult = WaterSourceCreationSchema.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ success: false, errors: parseResult.error.format() });

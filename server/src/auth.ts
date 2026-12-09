@@ -2,8 +2,16 @@ import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { AuthUser, UserRole } from './types';
 
-// In production this would come from process.env.JWT_SECRET
-const AUTH_SECRET = process.env.AUTH_SECRET || 'jalsentry-sih-2026-super-secure-operational-secret-key-32b';
+function resolveAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET must be set when NODE_ENV=production. Refusing to start with a default signing key.');
+  }
+  return 'jalsentry-local-development-only-signing-key';
+}
+
+const AUTH_SECRET = resolveAuthSecret();
 
 export interface UserAccount extends AuthUser {
   passwordHash: string;
@@ -60,7 +68,9 @@ export function verifyToken(token: string): AuthUser | null {
       .update(`${header}.${body}`)
       .digest('base64url');
 
-    if (signature !== expectedSig) return null;
+    const given = Buffer.from(signature);
+    const expected = Buffer.from(expectedSig);
+    if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
 
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8'));
     if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) {
@@ -174,3 +184,9 @@ export function requireRole(allowedRoles: UserRole[]) {
   };
 }
 
+
+// Field actions on a work order: only the assigned worker or an admin may act on it.
+export function canActOnWorkOrder(user: AuthUser, assignedWorkerId?: string): boolean {
+  if (user.role === 'admin') return true;
+  return !!user.workerId && user.workerId === assignedWorkerId;
+}

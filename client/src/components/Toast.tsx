@@ -1,14 +1,16 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle2, AlertTriangle, AlertOctagon, Info, X } from 'lucide-react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { AlertOctagon, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { useT } from '../i18n';
+import { cn } from '../lib/cn';
+import { Button, IconButton, Modal } from './ui';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
-export interface ToastItem {
+interface ToastItem {
   id: string;
   type: ToastType;
   message: string;
   title?: string;
-  duration?: number;
 }
 
 export interface ConfirmOptions {
@@ -32,154 +34,104 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export const useToast = () => {
   const ctx = useContext(ToastContext);
-  if (!ctx) {
-    throw new Error('useToast must be used within a ToastProvider');
-  }
+  if (!ctx) throw new Error('useToast must be used within a ToastProvider');
   return ctx;
 };
 
+const toastIcon = {
+  success: { icon: CheckCircle2, className: 'text-success' },
+  error: { icon: AlertOctagon, className: 'text-danger' },
+  warning: { icon: AlertTriangle, className: 'text-warning' },
+  info: { icon: Info, className: 'text-primary' },
+};
+
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useT();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmDialog, setConfirmDialog] = useState<{
     options: ConfirmOptions;
-    resolve: (val: boolean) => void;
+    resolve: (value: boolean) => void;
   } | null>(null);
 
   const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
   const showToast = useCallback(
-    (type: ToastType, message: string, title?: string, duration: number = 4500) => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
-      const newToast: ToastItem = { id, type, message, title, duration };
-      setToasts((prev) => [...prev, newToast]);
-
-      if (duration > 0) {
-        setTimeout(() => {
-          removeToast(id);
-        }, duration);
-      }
+    (type: ToastType, message: string, title?: string, duration = 4500) => {
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev, { id, type, message, title }]);
+      if (duration > 0) setTimeout(() => removeToast(id), duration);
     },
     [removeToast]
   );
 
-  const success = useCallback(
-    (message: string, title?: string) => showToast('success', message, title || 'Success'),
-    [showToast]
-  );
-  const error = useCallback(
-    (message: string, title?: string) => showToast('error', message, title || 'Notice'),
-    [showToast]
-  );
-  const warning = useCallback(
-    (message: string, title?: string) => showToast('warning', message, title || 'Attention'),
-    [showToast]
-  );
-  const info = useCallback(
-    (message: string, title?: string) => showToast('info', message, title || 'Information'),
-    [showToast]
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      showToast,
+      success: (message, title) => showToast('success', message, title ?? t('toast.success')),
+      error: (message, title) => showToast('error', message, title ?? t('toast.error')),
+      warning: (message, title) => showToast('warning', message, title ?? t('toast.warning')),
+      info: (message, title) => showToast('info', message, title ?? t('toast.info')),
+      confirm: (options) => new Promise<boolean>((resolve) => setConfirmDialog({ options, resolve })),
+    }),
+    [showToast, t]
   );
 
-  const confirm = useCallback(
-    (options: ConfirmOptions): Promise<boolean> => {
-      return new Promise<boolean>((resolve) => {
-        setConfirmDialog({ options, resolve });
-      });
-    },
-    []
-  );
-
-  const handleConfirmClose = (result: boolean) => {
-    if (confirmDialog) {
-      confirmDialog.resolve(result);
-      setConfirmDialog(null);
-    }
+  const closeConfirm = (result: boolean) => {
+    confirmDialog?.resolve(result);
+    setConfirmDialog(null);
   };
 
   return (
-    <ToastContext.Provider value={{ showToast, success, error, warning, info, confirm }}>
+    <ToastContext.Provider value={value}>
       {children}
 
-      {/* Floating Toast Notification Stack */}
-      <div className="fixed bottom-5 right-5 z-[99999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
-        {toasts.map((t) => {
-          const isSuccess = t.type === 'success';
-          const isError = t.type === 'error';
-          const isWarning = t.type === 'warning';
-
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col gap-2 sm:left-auto sm:right-4 sm:w-96"
+      >
+        {toasts.map((toast) => {
+          const { icon: Icon, className } = toastIcon[toast.type];
           return (
             <div
-              key={t.id}
-              className="pointer-events-auto bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-3.5 flex items-start gap-3 transition-all animate-fade-in text-[#17191F]"
+              key={toast.id}
+              role={toast.type === 'error' ? 'alert' : 'status'}
+              className="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-fg shadow-overlay animate-fade-in"
             >
-              <div className="shrink-0 mt-0.5">
-                {isSuccess && <CheckCircle2 className="w-5 h-5 text-[#16845B]" />}
-                {isError && <AlertOctagon className="w-5 h-5 text-[#C53B42]" />}
-                {isWarning && <AlertTriangle className="w-5 h-5 text-[#B7791F]" />}
-                {!isSuccess && !isError && !isWarning && <Info className="w-5 h-5 text-[#3157D5]" />}
+              <Icon className={cn('h-5 w-5 shrink-0', className)} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                {toast.title && <p className="text-sm font-semibold">{toast.title}</p>}
+                <p className="mt-1 break-words text-sm text-muted">{toast.message}</p>
               </div>
-
-              <div className="flex-1 min-w-0">
-                {t.title && (
-                  <h4 className="text-xs font-bold text-[#17191F] tracking-tight mb-0.5">
-                    {t.title}
-                  </h4>
-                )}
-                <p className="text-xs text-[#687080] leading-snug break-words">
-                  {t.message}
-                </p>
-              </div>
-
-              <button
-                onClick={() => removeToast(t.id)}
-                className="shrink-0 p-1 text-[#8C93A0] hover:text-[#17191F] rounded-lg transition-colors"
-                aria-label="Dismiss notification"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              <IconButton icon={X} label={t('toast.dismiss')} size="sm" onClick={() => removeToast(toast.id)} />
             </div>
           );
         })}
       </div>
 
-      {/* Modern Confirmation Modal Dialog */}
-      {confirmDialog && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full space-y-4 text-[#17191F] animate-fade-in">
-            <div>
-              <h3 className="text-base font-bold text-[#17191F] tracking-tight">
-                {confirmDialog.options.title}
-              </h3>
-              <p className="text-xs text-[#687080] mt-2 leading-relaxed">
-                {confirmDialog.options.message}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => handleConfirmClose(false)}
-                className="px-4 py-2 rounded-lg text-xs font-semibold text-[#687080] hover:text-[#17191F] hover:bg-[#F1F3F7] transition-colors"
-              >
-                {confirmDialog.options.cancelLabel || 'Cancel'}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleConfirmClose(true)}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold text-white transition-colors shadow-sm ${
-                  confirmDialog.options.isDestructive
-                    ? 'bg-[#C53B42] hover:bg-[#A82D34]'
-                    : 'bg-[#3157D5] hover:bg-[#2545B0]'
-                }`}
-              >
-                {confirmDialog.options.confirmLabel || 'Confirm'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={!!confirmDialog}
+        onClose={() => closeConfirm(false)}
+        title={confirmDialog?.options.title ?? ''}
+        size="sm"
+        closeLabel={t('common.close')}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => closeConfirm(false)}>
+              {confirmDialog?.options.cancelLabel ?? t('common.cancel')}
+            </Button>
+            <Button
+              variant={confirmDialog?.options.isDestructive ? 'danger' : 'primary'}
+              onClick={() => closeConfirm(true)}
+            >
+              {confirmDialog?.options.confirmLabel ?? t('common.confirm')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">{confirmDialog?.options.message}</p>
+      </Modal>
     </ToastContext.Provider>
   );
 };
-

@@ -11,6 +11,7 @@ import {
   ClusterStatus,
 } from './types';
 import { haversineDistanceMeters } from './geo';
+import { formatHours } from './format';
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -281,7 +282,7 @@ export function checkClusterEscalations(clusters: IncidentCluster[]): Operationa
         clusterId: cluster.id,
         type: 'sla_overdue',
         severity: 'CRITICAL',
-        message: `Task ${cluster.id} at ${cluster.sourceName} is overdue by ${Math.abs(Math.round(remainingHours))} hours. Immediate district intervention required.`,
+        message: `${cluster.id} at ${cluster.sourceName} is ${formatHours(remainingHours)} overdue. Immediate district intervention required.`,
         triggerTime: new Date().toISOString(),
         resolved: false,
       });
@@ -298,7 +299,7 @@ export function checkClusterEscalations(clusters: IncidentCluster[]): Operationa
           clusterId: cluster.id,
           type: 'unacknowledged_assignment',
           severity: 'WARNING',
-          message: `Worker ${cluster.assignedWorkerName || cluster.assignedWorkerId} has not acknowledged assignment for ${cluster.id} after ${Math.round(delayHours)}h.`,
+          message: `${cluster.assignedWorkerName || cluster.assignedWorkerId} has not acknowledged ${cluster.id} for ${formatHours(delayHours)}.`,
           triggerTime: new Date().toISOString(),
           resolved: false,
         });
@@ -312,7 +313,7 @@ export function checkClusterEscalations(clusters: IncidentCluster[]): Operationa
         clusterId: cluster.id,
         type: 'approaching_deadline',
         severity: 'WARNING',
-        message: `Critical Task ${cluster.id} has only ${Math.max(0, Math.round(remainingHours * 10) / 10)}h remaining before SLA breach.`,
+        message: `Critical task ${cluster.id}: SLA ends in ${formatHours(Math.max(0, remainingHours))}.`,
         triggerTime: new Date().toISOString(),
         resolved: false,
       });

@@ -1,62 +1,66 @@
 /** @type {import('tailwindcss').Config} */
+const token = (name) => `var(--color-${name})`;
+
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  darkMode: 'class',
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        aquifer: {
-          950: '#030712',
-          900: '#070e1b',
-          850: '#0a1426',
-          800: '#0f1f38',
-          700: '#152c4e',
-          600: '#1e3d6b',
+        page: token('bg'),
+        surface: {
+          DEFAULT: token('surface'),
+          muted: token('surface-muted'),
         },
-        mineral: {
-          50: '#f0fdff',
-          100: '#ccfbf1',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6', // Deep emerald teal
-          cyan: '#00f2fe',
+        border: {
+          DEFAULT: token('border'),
+          strong: token('border-strong'),
         },
-        copper: {
-          400: '#fb923c',
-          500: '#f97316',
-          600: '#ea580c',
-          patina: '#2dd4bf',
+        fg: token('text'),
+        'on-accent': token('on-accent'),
+        muted: token('text-muted'),
+        primary: {
+          DEFAULT: token('primary'),
+          hover: token('primary-hover'),
+          subtle: token('primary-subtle'),
         },
-        biohazard: {
-          500: '#ff0055',
-          600: '#e11d48',
-          900: '#4c0519',
-        }
+        success: {
+          DEFAULT: token('success'),
+          subtle: token('success-subtle'),
+        },
+        warning: {
+          DEFAULT: token('warning'),
+          subtle: token('warning-subtle'),
+        },
+        danger: {
+          DEFAULT: token('danger'),
+          hover: token('danger-hover'),
+          subtle: token('danger-subtle'),
+        },
+        risk: {
+          critical: token('risk-critical'),
+          'critical-subtle': token('risk-critical-subtle'),
+          high: token('risk-high'),
+          'high-subtle': token('risk-high-subtle'),
+          medium: token('risk-medium'),
+          'medium-subtle': token('risk-medium-subtle'),
+          low: token('risk-low'),
+          'low-subtle': token('risk-low-subtle'),
+        },
+      },
+      borderColor: {
+        DEFAULT: token('border'),
+      },
+      boxShadow: {
+        xs: '0 1px 2px rgba(16,24,40,0.05)',
+        overlay: 'var(--shadow-overlay)',
       },
       fontFamily: {
-        display: ['Syne', 'sans-serif'],
         heading: ['"Bricolage Grotesque"', 'sans-serif'],
         sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
         mono: ['"Azeret Mono"', 'monospace'],
       },
-      animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'ripple': 'ripple 2s linear infinite',
-        'shimmer': 'shimmer 2.5s ease-in-out infinite',
-      },
-      keyframes: {
-        ripple: {
-          '0%': { transform: 'scale(0.8)', opacity: '1' },
-          '100%': { transform: 'scale(2.2)', opacity: '0' },
-        },
-        shimmer: {
-          '0%, 100%': { opacity: '0.4' },
-          '50%': { opacity: '1' },
-        }
-      }
     },
   },
   plugins: [],
-}
+};

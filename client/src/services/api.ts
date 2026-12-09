@@ -1,3 +1,4 @@
+import { del, get, update } from 'idb-keyval';
 import {
   WaterSource,
   CitizenReport,
@@ -56,27 +57,38 @@ function getHeaders(extraHeaders: Record<string, string> = {}): Record<string, s
   return headers;
 }
 
-// Offline Queue in LocalStorage
-export function getOfflineQueue(): any[] {
-  try {
+// Offline report queue, stored in IndexedDB so photo evidence is not limited by the ~5 MB localStorage cap.
+const IDB_QUEUE_KEY = 'offline_reports_queue';
+let legacyMigration: Promise<void> | null = null;
+
+function migrateLegacyQueue(): Promise<void> {
+  legacyMigration ??= (async () => {
     const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+    if (!raw) return;
+    try {
+      const legacy = JSON.parse(raw);
+      if (Array.isArray(legacy) && legacy.length > 0) {
+        await update<any[]>(IDB_QUEUE_KEY, (queue = []) => [...queue, ...legacy]);
+      }
+    } finally {
+      localStorage.removeItem(OFFLINE_QUEUE_KEY);
+    }
+  })();
+  return legacyMigration;
 }
 
-export function saveToOfflineQueue(report: any): void {
-  const queue = getOfflineQueue();
-  queue.push({
-    ...report,
-    queuedAt: new Date().toISOString(),
-  });
-  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+export async function getOfflineQueue(): Promise<any[]> {
+  await migrateLegacyQueue();
+  return (await get<any[]>(IDB_QUEUE_KEY)) ?? [];
 }
 
-export function clearOfflineQueue(): void {
-  localStorage.removeItem(OFFLINE_QUEUE_KEY);
+export async function saveToOfflineQueue(report: any): Promise<void> {
+  await migrateLegacyQueue();
+  await update<any[]>(IDB_QUEUE_KEY, (queue = []) => [...queue, { ...report, queuedAt: new Date().toISOString() }]);
+}
+
+export async function clearOfflineQueue(): Promise<void> {
+  await del(IDB_QUEUE_KEY);
 }
 
 export const api = {
@@ -188,13 +200,13 @@ export const api = {
       });
     }
     const query = new URLSearchParams(cleanParams).toString();
-    const res = await fetch(`${API_BASE}/reports${query ? `?${query}` : ''}`);
+    const res = await fetch(`${API_BASE}/reports${query ? `?${query}` : ''}`, { headers: getHeaders() });
     const json = await res.json();
     return json.data;
   },
 
   async getReportById(id: string): Promise<CitizenReport & { cluster?: IncidentCluster; source?: WaterSource }> {
-    const res = await fetch(`${API_BASE}/reports/${id}`);
+    const res = await fetch(`${API_BASE}/reports/${encodeURIComponent(id)}`, { headers: getHeaders() });
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Report not found');
     return json.data;
@@ -205,7 +217,7 @@ export const api = {
     isOffline: boolean = false
   ): Promise<{ report?: CitizenReport; cluster?: IncidentCluster; isOfflineQueued?: boolean }> {
     if (isOffline) {
-      saveToOfflineQueue(reportData);
+      await saveToOfflineQueue(reportData);
       return { isOfflineQueued: true };
     }
 
@@ -220,7 +232,7 @@ export const api = {
   },
 
   async syncOfflineQueue(): Promise<{ count: number; data: any[] }> {
-    const queue = getOfflineQueue();
+    const queue = await getOfflineQueue();
     if (queue.length === 0) return { count: 0, data: [] };
 
     const res = await fetch(`${API_BASE}/reports/sync-offline`, {
@@ -230,7 +242,7 @@ export const api = {
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Offline sync failed');
-    clearOfflineQueue();
+    await clearOfflineQueue();
     return json;
   },
 

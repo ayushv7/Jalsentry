@@ -6,173 +6,187 @@
 
 @layer base {
   :root {
-    --bg-main: #F8F9FB;
-    --bg-surface: #FFFFFF;
-    --text-primary: #17191F;
-    --text-secondary: #687080;
-    --border-color: #E6E8ED;
-    --primary-accent: #3157D5;
+    --color-bg: #F8F9FB;
+    --color-surface: #FFFFFF;
+    --color-surface-muted: #F2F4F7;
+    --color-border: #E4E7EC;
+    --color-border-strong: #CDD2DA;
+    --color-text: #17191F;
+    --color-text-muted: #5B6472;
+    --color-primary: #3157D5;
+    --color-primary-hover: #2545B0;
+    --color-primary-subtle: #EEF2FD;
+    --color-success: #146C4B;
+    --color-success-subtle: #EBF7F2;
+    --color-warning: #8A5A0B;
+    --color-warning-subtle: #FEF7EC;
+    --color-danger: #B4232C;
+    --color-danger-hover: #951B23;
+    --color-danger-subtle: #FDE8E9;
+    --color-risk-critical: #B4232C;
+    --color-risk-critical-subtle: #FDE8E9;
+    --color-risk-high: #B4470C;
+    --color-risk-high-subtle: #FFF0E6;
+    --color-risk-medium: #8A5A0B;
+    --color-risk-medium-subtle: #FEF7EC;
+    --color-risk-low: #146C4B;
+    --color-risk-low-subtle: #EBF7F2;
+    --color-on-accent: #FFFFFF;
+    --color-pin-border: #FFFFFF;
+    --shadow-overlay: 0 12px 32px rgba(16, 24, 40, 0.16);
+    color-scheme: light;
+  }
+
+  :root.dark {
+    --color-bg: #0E1015;
+    --color-surface: #161920;
+    --color-surface-muted: #1F232C;
+    --color-border: #2A2F3A;
+    --color-border-strong: #3B4251;
+    --color-text: #E8EAEF;
+    --color-text-muted: #A0A8B6;
+    --color-primary: #8EA6FF;
+    --color-primary-hover: #AEBFFF;
+    --color-primary-subtle: #1C2647;
+    --color-success: #5FD3A0;
+    --color-success-subtle: #11291F;
+    --color-warning: #F2C063;
+    --color-warning-subtle: #2E2410;
+    --color-danger: #FF8E94;
+    --color-danger-hover: #FFAAAF;
+    --color-danger-subtle: #3A171B;
+    --color-risk-critical: #FF8E94;
+    --color-risk-critical-subtle: #3A171B;
+    --color-risk-high: #FFAA70;
+    --color-risk-high-subtle: #36200F;
+    --color-risk-medium: #F2C063;
+    --color-risk-medium-subtle: #2E2410;
+    --color-risk-low: #5FD3A0;
+    --color-risk-low-subtle: #11291F;
+    --color-on-accent: #0B0D12;
+    --color-pin-border: #0E1015;
+    --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+
+  html[lang='hi'] body {
+    line-height: 1.625;
   }
 
   body {
-    background-color: #F8F9FB;
-    color: #17191F;
+    background-color: var(--color-bg);
+    color: var(--color-text);
     font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1, h2, h3, h4 {
     font-family: 'Bricolage Grotesque', sans-serif;
-    letter-spacing: -0.02em;
-    color: #17191F;
-    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
-  .font-mono {
-    font-family: 'Azeret Mono', monospace;
-    letter-spacing: -0.02em;
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-on-accent);
   }
 }
 
-/* ─── Spacing System & Design Primitives ───────────────────────────────────────── */
-
-/* Surface panels with subtle tonal separation and minimal shadow */
-.surface-card {
-  background-color: #FFFFFF;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
-  border: 1px solid rgba(230, 232, 237, 0.7);
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-.surface-subtle {
-  background-color: #F1F3F7;
-  border-radius: 0.5rem;
-}
-
-/* Tabular Numerals for Operational Metrics & Data Tables */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Buttons */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.25rem; /* 36px */
-  padding-left: 0.875rem;
-  padding-right: 0.875rem;
-  border-radius: 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background-color: #3157D5;
-  color: #FFFFFF;
-  transition: all 0.15s ease;
-  cursor: pointer;
-}
-.btn-primary:hover {
-  background-color: #2545B0;
-}
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.25rem; /* 36px */
-  padding-left: 0.875rem;
-  padding-right: 0.875rem;
-  border-radius: 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background-color: #F1F3F7;
-  color: #17191F;
-  transition: all 0.15s ease;
-  cursor: pointer;
-}
-.btn-secondary:hover {
-  background-color: #E6E8ED;
-}
-
-/* Subtle modern inputs */
-.input-flat {
-  height: 2.25rem; /* 36px */
-  background-color: #FFFFFF;
-  border: 1px solid #E6E8ED;
-  border-radius: 0.625rem;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
-  font-size: 0.75rem;
-  color: #17191F;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.input-flat:focus {
-  outline: none;
-  border-color: #3157D5;
-  box-shadow: 0 0 0 3px rgba(49, 87, 213, 0.12);
-}
-
-/* Micro scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D1D5DB;
+  background: var(--color-border-strong);
   border-radius: 4px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
-}
 
-/* Leaflet Container & Popups */
+/* Leaflet: keep the map below app overlays (header z-40, modals z-50) */
 .leaflet-container {
   width: 100%;
   height: 100%;
-  border-radius: 0.75rem;
-  background: #F8F9FB;
+  background: var(--color-surface-muted);
+  font-family: inherit;
 }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: #FFFFFF !important;
-  color: #17191F !important;
-  border: 1px solid #E6E8ED !important;
-  border-radius: 0.5rem !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  box-shadow: var(--shadow-overlay);
 }
 .leaflet-popup-content {
-  margin: 10px 12px !important;
-  line-height: 1.4 !important;
+  margin: 12px;
+  line-height: 1.45;
+  font-size: 0.75rem;
+}
+.map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-accent);
+  border: 2px solid var(--color-pin-border);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.3);
 }
 
-/* Fade In */
+/* Leaflet chrome and tiles in dark mode */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+}
+.dark .leaflet-bar a,
+.dark .leaflet-control-attribution {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.dark .leaflet-control-attribution a {
+  color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: scale(0.99); }
-  to   { opacity: 1; transform: scale(1); }
+  to { opacity: 1; transform: scale(1); }
 }
-
 .animate-fade-in {
   animation: fadeIn 0.15s ease-out forwards;
 }
 
-/* Digital FTK Colorimetric Test Tubes */
+/* Field Test Kit vials */
 .test-tube {
   width: 28px;
   height: 72px;
-  border: 2px solid #D1D5DB;
+  border: 2px solid var(--color-border-strong);
   border-top: none;
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
   position: relative;
   overflow: hidden;
-  background: #F9FAFB;
+  background: var(--color-surface);
+}
+.dark .test-tube {
+  background: #3A3F4B;
+  border-color: #5A6274;
 }
 .test-tube-fluid {
   position: absolute;
@@ -182,9 +196,4 @@
   transition: height 0.4s ease, background-color 0.4s ease;
   border-bottom-left-radius: 18px;
   border-bottom-right-radius: 18px;
-}
-.test-tube-meniscus {
-  height: 3px;
-  opacity: 0.6;
-  border-radius: 50%;
 }

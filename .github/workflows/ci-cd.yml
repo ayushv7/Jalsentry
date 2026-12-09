@@ -30,11 +30,18 @@ jobs:
     - name: Typecheck & Build Server
       run: npm run build:server
 
-    - name: Run JalSentry Automated Verification Suite
-      run: |
-        npm start &
-        sleep 3
-        npm test
+    - name: Unit Tests (BIS 10500 scoring, geo, risk/SLA, state machine)
+      run: npm run test:unit --prefix server
+
+    - name: API Verification Suite (auth, clustering, full work-order lifecycle)
+      run: npm run test:api --prefix server
+
+    - name: Install Playwright Chromium
+      working-directory: client
+      run: npx playwright install --with-deps chromium
+
+    - name: Playwright Responsive Smoke Test (390px and 1440px)
+      run: npm run test:e2e --prefix client
 
   docker-build-and-deploy:
     name: Container Build & AWS ECS / Fargate Deployment

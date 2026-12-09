@@ -1,64 +1,75 @@
-import React, { useState, useEffect } from 'react';
-import {
-  WaterSource,
-  IncidentCluster,
-  FieldWorker,
-  AnalyticsData,
-  CitizenReport,
-  AuthUser,
-} from './types';
-import {
-  api,
-  getOfflineQueue,
-  clearOfflineQueue,
-  getStoredUser,
-} from './services/api';
-import { Header, ActivePersona, Language } from './components/Header';
-import { CitizenPortal } from './components/CitizenPortal';
-import { FieldWorkerPortal } from './components/FieldWorkerPortal';
-import { AuthorityDashboard } from './components/AuthorityDashboard';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { RefreshCw, WifiOff } from 'lucide-react';
+import type { AnalyticsData, AuthUser, FieldWorker, IncidentCluster, WaterSource } from './types';
+import { api, clearOfflineQueue, getOfflineQueue, getStoredUser } from './services/api';
+import { useT } from './i18n';
+import { cn } from './lib/cn';
+import { Header, type ActivePersona } from './components/Header';
+import { CitizenPortal } from './components/citizen/CitizenPortal';
 import { LoginPage } from './components/LoginPage';
-import { WifiOff, RefreshCw, ShieldAlert, Lock } from 'lucide-react';
 import { useToast } from './components/Toast';
+
+const FieldWorkerPortal = lazy(() => import('./components/field/FieldWorkerPortal').then((m) => ({ default: m.FieldWorkerPortal })));
+const AuthorityDashboard = lazy(() =>
+  import('./components/authority/AuthorityDashboard').then((m) => ({ default: m.AuthorityDashboard }))
+);
+
+const POLL_INTERVAL_MS = 15000;
+
+const personaForRole = (user: AuthUser | null): ActivePersona => {
+  if (user?.role === 'admin') return 'authority';
+  if (user?.role === 'field_inspector' || user?.role === 'field_worker') return 'field_worker';
+  return 'citizen';
+};
+
+const PageLoader: React.FC<{ label: string }> = ({ label }) => (
+  <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3" role="status">
+    <RefreshCw className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+    <p className="text-sm text-muted">{label}</p>
+  </div>
+);
 
 export function App() {
   const toast = useToast();
-  const [activePersona, setActivePersona] = useState<ActivePersona>('authority');
-  const [language, setLanguage] = useState<Language>('en');
-  const [isOffline, setIsOffline] = useState<boolean>(false);
-  const [offlineQueueCount, setOfflineQueueCount] = useState<number>(0);
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
-
-  // Authentication State
+  const { t, lang } = useT();
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(getStoredUser());
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
+  const [activePersona, setActivePersona] = useState<ActivePersona>(() => personaForRole(getStoredUser()));
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isSimulatingOffline, setIsSimulatingOffline] = useState(false);
+  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
+  const [isSyncing, setIsSyncing] = useState(false);
 
-  // Platform Data
   const [sources, setSources] = useState<WaterSource[]>([]);
   const [clusters, setClusters] = useState<IncidentCluster[]>([]);
   const [workers, setWorkers] = useState<FieldWorker[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState(true);
 
-  // Verify and refresh user session on mount
+  const [isNetworkOnline, setIsNetworkOnline] = useState(() => navigator.onLine);
+  const isOffline = !isNetworkOnline || isSimulatingOffline;
+
   useEffect(() => {
-    const checkSession = async () => {
-      const user = await api.getMe();
-      if (user) {
-        setCurrentUser(user);
-      } else {
-        // If no active session, seed demo session as Admin for effortless SIH review, or leave as stored
-        if (!getStoredUser()) {
-          try {
-            const res = await api.login('admin@jalsentry.gov.in', 'admin123');
-            setCurrentUser(res.user);
-          } catch {
-            // offline or cold start
-          }
-        }
-      }
+    const goOnline = () => setIsNetworkOnline(true);
+    const goOffline = () => setIsNetworkOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
     };
-    checkSession();
+  }, []);
+
+  const refreshQueueCount = async () => {
+    const queue = await getOfflineQueue();
+    setOfflineQueueCount(queue.length);
+    return queue.length;
+  };
+
+  useEffect(() => {
+    api.getMe().then((user) => {
+      setCurrentUser(user);
+      if (!user) setActivePersona('citizen');
+    });
   }, []);
 
   const loadData = async () => {
@@ -73,9 +84,8 @@ export function App() {
       setClusters(clusts);
       setWorkers(wrks);
       setAnalytics(anlys);
-      setOfflineQueueCount(getOfflineQueue().length);
     } catch (err) {
-      console.error('Failed to load JalSentry platform data:', err);
+      console.error('Failed to load JalSentry data:', err);
     } finally {
       setLoading(false);
     }
@@ -83,229 +93,186 @@ export function App() {
 
   useEffect(() => {
     loadData();
-    const interval = setInterval(loadData, 15000);
-    return () => clearInterval(interval);
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      if (interval === undefined) interval = setInterval(loadData, POLL_INTERVAL_MS);
+    };
+    const stop = () => {
+      clearInterval(interval);
+      interval = undefined;
+    };
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        loadData();
+        start();
+      }
+    };
+    const handleFocus = () => {
+      if (!document.hidden) loadData();
+    };
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
-  const handleToggleOffline = () => {
-    setIsOffline((prev) => !prev);
-  };
-
-  const handleToggleLanguage = () => {
-    setLanguage((prev) => (prev === 'en' ? 'hi' : 'en'));
-  };
 
   const handleSyncOffline = async () => {
+    if (isSyncing) return;
     setIsSyncing(true);
     try {
       const res = await api.syncOfflineQueue();
       setOfflineQueueCount(0);
       await loadData();
-      toast.success(`Synchronized ${res.count} offline incident report(s) successfully!`, 'Offline Sync Complete');
+      toast.success(t('app.syncDone', { count: res.count }), t('app.syncDoneTitle'));
     } catch (err: any) {
-      toast.error(err.message || 'Offline sync failed', 'Sync Error');
+      toast.error(err.message || t('app.syncFailed'), t('app.syncFailedTitle'));
     } finally {
       setIsSyncing(false);
     }
   };
 
+  useEffect(() => {
+    if (isOffline) return;
+    refreshQueueCount().then((count) => {
+      if (count > 0) handleSyncOffline();
+    });
+  }, [isOffline]);
+
   const handleResetDemo = async () => {
-    const shouldReset = await toast.confirm({
-      title: 'Reset Demo Environment?',
-      message: 'This will restore all JalSentry water assets, citizen reports, FTK chemical test logs, and audit trails to the clean initial demo state.',
-      confirmLabel: 'Reset All Data',
-      cancelLabel: 'Keep Current Data',
+    const confirmed = await toast.confirm({
+      title: t('app.resetTitle'),
+      message: t('app.resetMessage'),
+      confirmLabel: t('app.resetConfirm'),
+      cancelLabel: t('common.cancel'),
       isDestructive: true,
     });
-
-    if (shouldReset) {
-      await api.resetDemoData();
-      clearOfflineQueue();
-      setOfflineQueueCount(0);
-      await loadData();
-      toast.info('Platform state restored to clean initial SIH demo parameters.', 'Demo Reset');
-    }
+    if (!confirmed) return;
+    await api.resetDemoData();
+    await clearOfflineQueue();
+    setOfflineQueueCount(0);
+    await loadData();
+    toast.info(t('app.resetDone'), t('app.resetDoneTitle'));
   };
 
-  const handleReportSubmitted = async (result: {
-    report?: CitizenReport;
-    cluster?: IncidentCluster;
-    isOfflineQueued?: boolean;
-  }) => {
-    setOfflineQueueCount(getOfflineQueue().length);
-    if (!result.isOfflineQueued) {
-      await loadData();
-    }
-  };
-
-  // Auth Handlers
   const handleLoginSuccess = (user: AuthUser) => {
     setCurrentUser(user);
-    setIsLoginModalOpen(false);
-    toast.success(`Signed in as ${user.name} (${user.role.replace('_', ' ')})`, 'Welcome to JalSentry');
-    
-    // Redirect based on role
-    if (user.role === 'admin') {
-      setActivePersona('authority');
-    } else if (user.role === 'field_inspector' || user.role === 'field_worker') {
-      setActivePersona('field_worker');
-    } else {
-      setActivePersona('citizen');
-    }
+    setIsLoginOpen(false);
+    setActivePersona(personaForRole(user));
+    toast.success(t('app.signedIn', { name: user.name, role: t(`role.${user.role}`) }), t('app.signedInTitle'));
   };
 
   const handleLogout = async () => {
     await api.logout();
     setCurrentUser(null);
-    toast.info('Signed out. Restricted views locked.', 'Session Ended');
     setActivePersona('citizen');
+    toast.info(t('app.signedOut'), t('app.signedOutTitle'));
   };
 
   const handlePersonaSelect = (persona: ActivePersona) => {
-    if (persona === 'login') {
-      setIsLoginModalOpen(true);
-      return;
-    }
-
-    // Role-based protection check
     if (persona === 'authority' && currentUser?.role !== 'admin') {
-      toast.warning('District Authority Command Center requires Administrator authentication.', 'Access Restricted');
-      setIsLoginModalOpen(true);
+      toast.warning(t('app.needAdmin'), t('app.restricted'));
+      setIsLoginOpen(true);
       return;
     }
-
-    if (
-      persona === 'field_worker' &&
-      currentUser?.role !== 'field_worker' &&
-      currentUser?.role !== 'field_inspector' &&
-      currentUser?.role !== 'admin'
-    ) {
-      toast.warning('Field Inspector FTK Lab requires authorized credentials.', 'Access Restricted');
-      setIsLoginModalOpen(true);
+    if (persona === 'field_worker' && !['admin', 'field_worker', 'field_inspector'].includes(currentUser?.role ?? '')) {
+      toast.warning(t('app.needField'), t('app.restricted'));
+      setIsLoginOpen(true);
       return;
     }
-
     setActivePersona(persona);
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] text-[#17191F] flex flex-col font-sans selection:bg-[#3157D5] selection:text-white">
-      {/* Header */}
+    <div className={cn('flex min-h-screen flex-col bg-page font-sans text-fg', lang === 'hi' && 'leading-relaxed')}>
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2"
+      >
+        {t('app.skipToContent')}
+      </a>
       <Header
         activePersona={activePersona}
         onSelectPersona={handlePersonaSelect}
         isOffline={isOffline}
-        onToggleOffline={handleToggleOffline}
+        isSimulatingOffline={isSimulatingOffline}
+        onToggleSimulateOffline={() => setIsSimulatingOffline((v) => !v)}
         offlineQueueCount={offlineQueueCount}
         onSyncOffline={handleSyncOffline}
         onResetDemo={handleResetDemo}
         isSyncing={isSyncing}
-        language={language}
-        onToggleLanguage={handleToggleLanguage}
         currentUser={currentUser}
-        onOpenLogin={() => setIsLoginModalOpen(true)}
+        onOpenLogin={() => setIsLoginOpen(true)}
         onLogout={handleLogout}
       />
 
-      {/* Offline Mode Banner */}
       {isOffline && (
-        <div className="bg-[#FEF7EC] border-b border-[#F7E0B8] text-[#B7791F] py-2 px-4 text-center text-xs font-mono font-medium flex items-center justify-center gap-2">
-          <WifiOff className="w-4 h-4 text-[#B7791F]" />
-          <span>
-            <strong>Simulated Offline Mode Active:</strong> Reports are cached in local SQLite/IndexedDB queue and will be transmitted when connectivity resumes.
-          </span>
+        <div role="status" className="border-b border-border bg-warning-subtle px-4 py-2 text-center text-sm text-warning">
+          <WifiOff className="mr-2 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
+          {t('app.offlineBanner')}
         </div>
       )}
 
-      {/* Main Content Area */}
-      <main className="flex-1 pb-12">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-            <RefreshCw className="w-6 h-6 text-[#3157D5] animate-spin" />
-            <p className="text-xs text-[#687080] font-mono">Initializing Telemetry Grid...</p>
-          </div>
-        ) : (
-          <>
-            {activePersona === 'citizen' && (
-              <CitizenPortal
-                sources={sources}
-                clusters={clusters}
-                onReportSubmitted={handleReportSubmitted}
-                isOffline={isOffline}
-                language={language}
-              />
-            )}
-
-            {activePersona === 'field_worker' && (
-              <FieldWorkerPortal
-                clusters={clusters}
-                workers={workers}
-                sources={sources}
-                onIncidentUpdated={loadData}
-                isOffline={isOffline}
-                currentUserWorkerId={currentUser?.workerId}
-              />
-            )}
-
-            {activePersona === 'authority' && (
-              <AuthorityDashboard
-                sources={sources}
-                clusters={clusters}
-                workers={workers}
-                analytics={analytics}
-                onRefreshData={loadData}
-                onSourceAdded={(newSrc) => {
-                  setSources((prev) => [newSrc, ...prev]);
-                  loadData();
-                }}
-              />
-            )}
-          </>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={cn(
+          'mx-auto w-full flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8',
+          activePersona === 'citizen' ? 'max-w-3xl' : 'max-w-7xl'
         )}
-      </main>
-
-      {/* Dedicated Login View / Modal */}
-      {isLoginModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
-          <div className="w-full max-w-lg my-8">
-            <LoginPage
-              onLoginSuccess={handleLoginSuccess}
-              onContinueAsCitizen={() => {
-                setIsLoginModalOpen(false);
-                setActivePersona('citizen');
+      >
+        <Suspense fallback={<PageLoader label={t('app.loading')} />}>
+          {loading ? (
+            <PageLoader label={t('app.loading')} />
+          ) : activePersona === 'citizen' ? (
+            <CitizenPortal
+              sources={sources}
+              isOffline={isOffline}
+              onReportSubmitted={async (result) => {
+                await refreshQueueCount();
+                if (!result.isOfflineQueued) await loadData();
               }}
             />
-          </div>
-        </div>
-      )}
+          ) : activePersona === 'field_worker' ? (
+            <FieldWorkerPortal clusters={clusters} workers={workers} sources={sources} currentUser={currentUser} onIncidentUpdated={loadData} />
+          ) : (
+            <AuthorityDashboard
+              sources={sources}
+              clusters={clusters}
+              workers={workers}
+              analytics={analytics}
+              onRefreshData={loadData}
+              onSourceAdded={(src) => {
+                setSources((prev) => [src, ...prev]);
+                loadData();
+              }}
+            />
+          )}
+        </Suspense>
+      </main>
 
-      {/* Professional Footer */}
-      <footer className="border-t border-[#E6E8ED] bg-white py-5 text-xs text-[#687080]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <div>
-            <p className="text-[#17191F] font-semibold text-xs">
-              JalSentry (जल प्रहरी) • Community Water Quality Incident Platform
-            </p>
-            <p className="text-[#687080] text-[11px] mt-0.5">
-              Smart India Hackathon 2026 • PS 54 • Team 54: Ayush · Hitesh Yadav · Abhiram
-            </p>
-          </div>
+      <LoginPage
+        open={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
+        onContinueAsCitizen={() => {
+          setIsLoginOpen(false);
+          setActivePersona('citizen');
+        }}
+      />
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#687080]">
-            <span className="flex items-center gap-1.5 font-medium text-[#17191F]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#3157D5]"></span>
-              PostGIS ST_DWithin
-            </span>
-            <span className="flex items-center gap-1.5 font-medium text-[#16845B]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#16845B]"></span>
-              BIS 10500 : 2012
-            </span>
-            <span className="flex items-center gap-1.5 font-medium text-[#B7791F]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B7791F]"></span>
-              Offline Cache
-            </span>
-            <span className="text-[#9AA0AC]">SDG 6 • SDG 3</span>
-          </div>
+      <footer className="mt-auto border-t border-border bg-surface">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-xs text-muted sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+          <p>
+            <span className="font-semibold text-fg">JalSentry</span> <span lang="hi">(जल प्रहरी)</span> · Community water quality incident platform
+          </p>
+          <p>Smart India Hackathon 2026 · PS 54 · Team 54: Ayush, Hitesh Yadav, Abhiram</p>
         </div>
       </footer>
     </div>

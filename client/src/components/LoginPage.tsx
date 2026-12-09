@@ -1,230 +1,135 @@
 import React, { useState } from 'react';
-import { api, setAuthSession } from '../services/api';
-import { AuthUser } from '../types';
-import {
-  Droplet,
-  Lock,
-  Mail,
-  Eye,
-  EyeOff,
-  ArrowRight,
-  ShieldCheck,
-  UserCheck,
-  Wrench,
-  Sparkles,
-  AlertCircle,
-} from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { api } from '../services/api';
+import type { AuthUser, UserRole } from '../types';
+import { useT } from '../i18n';
+import { cn, focusRing } from '../lib/cn';
+import { Button, Callout, Field, IconButton, Input, Modal } from './ui';
 
 interface LoginPageProps {
+  open: boolean;
+  onClose: () => void;
   onLoginSuccess: (user: AuthUser) => void;
   onContinueAsCitizen: () => void;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onContinueAsCitizen }) => {
-  const [username, setUsername] = useState<string>('admin@jalsentry.gov.in');
-  const [password, setPassword] = useState<string>('admin123');
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+const DEMO_ACCOUNTS: { role: UserRole; username: string; password: string }[] = [
+  { role: 'admin', username: 'admin@jalsentry.gov.in', password: 'admin123' },
+  { role: 'field_inspector', username: 'inspector@jalsentry.gov.in', password: 'inspector123' },
+  { role: 'field_worker', username: 'worker@jalsentry.gov.in', password: 'worker123' },
+  { role: 'citizen', username: 'citizen@jalsentry.gov.in', password: 'citizen123' },
+];
+
+export const LoginPage: React.FC<LoginPageProps> = ({ open, onClose, onLoginSuccess, onContinueAsCitizen }) => {
+  const { t } = useT();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setErrorMessage('Please enter both your registered username/email and password.');
+      setErrorMessage(t('login.missing'));
       return;
     }
-
     setIsLoading(true);
     setErrorMessage(null);
-
     try {
       const response = await api.login(username.trim(), password);
+      setPassword('');
       onLoginSuccess(response.user);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Authentication failed. Please verify credentials.');
+      setErrorMessage(err.message || t('login.failed'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSelectDemoUser = (user: string, pass: string) => {
-    setUsername(user);
-    setPassword(pass);
-    setErrorMessage(null);
-  };
-
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 animate-fade-in">
-      <div className="w-full max-w-md">
-        {/* Header branding */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#3157D5] text-white shadow-md mb-4">
-            <Droplet className="w-6 h-6 fill-white" />
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      title={t('login.title')}
+      description={t('login.description')}
+      closeLabel={t('common.close')}
+      footer={
+        <>
+          <Button variant="ghost" size="lg" onClick={onContinueAsCitizen}>
+            {t('login.continueCitizen')}
+          </Button>
+          <Button type="submit" form="login-form" variant="primary" size="lg" iconRight={ArrowRight} disabled={isLoading}>
+            {isLoading ? t('login.signingIn') : t('login.submit')}
+          </Button>
+        </>
+      }
+    >
+      <form id="login-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {errorMessage && (
+          <Callout tone="danger" icon={AlertCircle}>
+            {errorMessage}
+          </Callout>
+        )}
+        <Field label={t('login.username')}>
+          <Input
+            fieldSize="lg"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="name@jalsentry.gov.in"
+          />
+        </Field>
+        <Field label={t('login.password')}>
+          <div className="relative">
+            <Input
+              fieldSize="lg"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pr-12"
+            />
+            <IconButton
+              icon={showPassword ? EyeOff : Eye}
+              label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
+              size="md"
+              className="absolute right-1 top-1"
+              onClick={() => setShowPassword((v) => !v)}
+            />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#17191F]">
-            JalSentry (जल प्रहरी)
-          </h1>
-          <p className="text-xs text-[#687080] mt-1">
-            Community Water Quality Telemetry & Incident Accountability Platform
-          </p>
-          <div className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-[#F1F3F7] text-[11px] font-mono text-[#687080]">
-            <span>Smart India Hackathon 2026</span>
-            <span>•</span>
-            <span className="font-semibold text-[#3157D5]">PS 54</span>
-          </div>
-        </div>
+        </Field>
+      </form>
 
-        {/* Login Card */}
-        <div className="surface-card rounded-3xl p-7 shadow-lg space-y-6">
-          <div className="border-b border-[#E6E8ED]/50 pb-4">
-            <h2 className="text-base font-bold text-[#17191F]">Sign In to Your Workspace</h2>
-            <p className="text-xs text-[#687080] mt-0.5">
-              Access the Command Center, Field Inspector FTK Lab, or Jal Sahayak Queue.
-            </p>
-          </div>
-
-          {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-[#FDE8E9] text-[#C53B42] text-xs flex items-start gap-2.5 animate-fade-in">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#17191F] mb-1.5">
-                Username / Official Email
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="name@jalsentry.gov.in"
-                  className="w-full bg-[#F8F9FB] rounded-xl px-3.5 py-2.5 pl-10 text-xs text-[#17191F] font-mono shadow-xs border-0 focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none focus:bg-white transition-all"
-                />
-                <Mail className="w-4 h-4 text-[#8C93A0] absolute left-3.5 top-3 pointer-events-none" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#17191F] mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-[#F8F9FB] rounded-xl px-3.5 py-2.5 pl-10 pr-10 text-xs text-[#17191F] font-mono shadow-xs border-0 focus:ring-2 focus:ring-[#3157D5]/20 focus:outline-none focus:bg-white transition-all"
-                />
-                <Lock className="w-4 h-4 text-[#8C93A0] absolute left-3.5 top-3 pointer-events-none" />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-2.5 text-[#8C93A0] hover:text-[#17191F] transition-colors"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 bg-[#3157D5] hover:bg-[#2545B0] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-sm uppercase tracking-wider disabled:opacity-50"
-            >
-              {isLoading ? (
-                <span>Authenticating Credentials...</span>
-              ) : (
-                <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Quick Demo Role Selectors */}
-          <div className="border-t border-[#E6E8ED]/50 pt-5 space-y-2.5">
-            <div className="flex items-center justify-between text-xs text-[#687080]">
-              <span className="font-semibold text-[#17191F] flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#3157D5]" />
-                One-Click SIH 2026 Demo Roles:
-              </span>
-              <span className="text-[10px] font-mono">Instant sign-in</span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2">
+      <div className="mt-5 border-t border-border pt-5">
+        <p className="text-xs font-medium text-muted">{t('login.demoAccounts')}</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {DEMO_ACCOUNTS.map((account) => {
+            const selected = username === account.username;
+            return (
               <button
+                key={account.role}
                 type="button"
-                onClick={() => handleSelectDemoUser('admin@jalsentry.gov.in', 'admin123')}
-                className="p-2.5 rounded-xl bg-[#F8F9FB] hover:bg-[#F1F3F7] text-left flex items-center justify-between text-xs transition-colors"
+                aria-pressed={selected}
+                onClick={() => {
+                  setUsername(account.username);
+                  setPassword(account.password);
+                  setErrorMessage(null);
+                }}
+                className={cn(
+                  'flex h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors',
+                  focusRing,
+                  selected ? 'border-primary bg-primary-subtle text-primary' : 'border-border-strong text-fg hover:bg-surface-muted'
+                )}
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#EBF7F2] text-[#16845B] flex items-center justify-center">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-[#17191F]">District Authority (Admin)</p>
-                    <p className="text-[10px] text-[#687080]">Er. Rajesh Sharma • Command Center</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono font-semibold text-[#3157D5]">Select</span>
+                {t(`role.${account.role}`)}
               </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectDemoUser('inspector@jalsentry.gov.in', 'inspector123')}
-                className="p-2.5 rounded-xl bg-[#F8F9FB] hover:bg-[#F1F3F7] text-left flex items-center justify-between text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#F4F6FC] text-[#3157D5] flex items-center justify-center">
-                    <UserCheck className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-[#17191F]">Field Inspector (FTK Certified)</p>
-                    <p className="text-[10px] text-[#687080]">Sunita Meena (FW-102) • Inspection Lab</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono font-semibold text-[#3157D5]">Select</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectDemoUser('worker@jalsentry.gov.in', 'worker123')}
-                className="p-2.5 rounded-xl bg-[#F8F9FB] hover:bg-[#F1F3F7] text-left flex items-center justify-between text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#FEF7EC] text-[#B7791F] flex items-center justify-center">
-                    <Wrench className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-[#17191F]">Jal Sahayak Field Technician</p>
-                    <p className="text-[10px] text-[#687080]">Ramesh Kumar (FW-101) • Work Orders</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono font-semibold text-[#3157D5]">Select</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Public Citizen Pass-through */}
-          <div className="border-t border-[#E6E8ED]/50 pt-4 text-center">
-            <button
-              type="button"
-              onClick={onContinueAsCitizen}
-              className="text-xs text-[#3157D5] hover:underline font-semibold"
-            >
-              Continue to Public Citizen Reporting & Tracking (No Sign-In Required) →
-            </button>
-          </div>
+            );
+          })}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
-
